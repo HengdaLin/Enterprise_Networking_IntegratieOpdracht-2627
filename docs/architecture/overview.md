@@ -1,0 +1,122 @@
+# Architectuuroverzicht
+
+**Laatst bijgewerkt:** 30-11-2026
+**Status:** ontwerp (mijlpaal 3). Alleen de VM-basis (Debian, netwerk, Docker) is gebouwd; Tailscale, Traefik, Authentik en de applicaties volgen in de mijlpalen 5 tot en met 10.
+
+## 1. Overkoepelend schema
+
+```mermaid
+flowchart LR
+  subgraph Clients
+    K["kandidaat (Guest)"]
+    M["media-user"]
+    P["playtester"]
+    V["map-viewer"]
+    A["it-admin"]
+  end
+
+  subgraph edge["edge01 10.20.27.181 (DMZ/edge)"]
+    DNS["DNS (53)"]
+    TR["Traefik (80)"]
+    TS1["Tailscale-node"]
+  end
+
+  subgraph media["media01 10.20.27.182 (Media services)"]
+    JF["Jellyfin 8096"]
+    AK["Authentik 9000"]
+    ADM["adminapp 8080"]
+    JOIN["join-page 8081"]
+    DB[("PostgreSQL 5432, enkel Docker-netwerk")]
+  end
+
+  subgraph game["game01 10.20.27.183 (Game)"]
+    MC["Minecraft 25565"]
+    MAP["kaartservice 8082"]
+  end
+
+  K --> TR
+  M --> TR
+  V --> TR
+  A --> TR
+  M -. naamresolutie .-> DNS
+  P == "Tailscale-policy" ==> MC
+  TR --> JOIN
+  TR --> JF
+  TR --> ADM
+  TR --> MAP
+  TR -. "forward auth" .-> AK
+  JF -. "OIDC" .-> AK
+  AK --> DB
+  A -. "SSH (sleutel)" .-> edge
+  A -. "SSH (sleutel)" .-> media
+  A -. "SSH (sleutel)" .-> game
+```
+
+Tekstversie, voor weergave zonder Mermaid-ondersteuning:
+
+```text
+kandidaat / media-user / map-viewer / it-admin
+        |  (labroute of Tailscale, TCP 80)
+        v
+  edge01  [DNS 53 | Traefik 80 | Tailscale]
+        |------------------> media01: join-page 8081, Jellyfin 8096,
+        |                             adminapp 8080, Authentik 9000
+        |                             (PostgreSQL enkel in Docker-netwerk)
+        |------------------> game01 : kaartservice 8082
+        +- forward auth / OIDC -> Authentik (media01)
+
+playtester --(Tailscale-policy, TCP 25565)--> game01: Minecraft (+ whitelist)
+lokale speler --(labnet, TCP 25565)---------> game01: Minecraft (+ whitelist)
+it-admin --(SSH met sleutel, TCP 22)--------> edge01 / media01 / game01
+```
+
+## 2. Rol per VM
+
+| VM | Zone | Rol | Detail |
+| --- | --- | --- | --- |
+| `edge01` | DMZ/edge | enige ingang voor webdiensten | Traefik, interne DNS (`pixelpeak.test`), Tailscale-node, filtering |
+| `media01` | Media services | identiteit en mediadiensten | Authentik (server, worker), PostgreSQL, Jellyfin, adminapp, uitnodigingspagina, Tailscale-node |
+| `game01` | Game | speldiensten | Minecraft Java (beperkte container), kaartservice, Tailscale-node |
+
+Zones, rollen en trust boundaries: `docs/network/zones-access-matrix.md`. Adressen: `docs/network/ip-plan.md`.
+
+## 3. Toegangspatronen (pad van gebruiker tot backend)
+
+| Patroon | Pad | Netwerklaag | Applicatielaag |
+| --- | --- | --- | --- |
+| Uitnodigingspagina | kandidaat, `edge01` Traefik, `media01:8081` | firewall laat enkel `edge01` naar 8081 | geen login, statische pagina; registratie verloopt via Authentik-uitnodiging |
+| Jellyfin | `media-user`, DNS, Traefik, `media01:8096` | Tailscale-policy en firewall; poort enkel vanaf `edge01` | Jellyfin-OIDC met Authentik, groep `pp-media-users` |
+| Adminapp | `it-admin`, Traefik, `media01:8080` | idem | Traefik forward auth, groep `pp-it-admins`, TOTP |
+| Wereldkaart | `map-viewer`, Traefik, `game01:8082` | idem | Traefik forward auth, groep `pp-map-viewers` |
+| Minecraft | `playtester`, Tailscale, `game01:25565` | Tailscale-policy (aparte Minecraft-groep) | Minecraft-whitelist |
+
+## 4. Netwerktoegang versus applicatieauthenticatie
+
+| Vraag | Laag | Voorbeeld |
+| --- | --- | --- |
+| Mag deze verbinding het systeem bereiken? | netwerktoegang | Tailscale-ACL, firewall, Docker-poortbinding |
+| Wie is deze gebruiker en wat mag hij? | applicatieauthenticatie | Authentik (OIDC, forward auth, groepen, TOTP), Minecraft-whitelist |
+
+Een tailnetlid is geen geauthenticeerde gebruiker: de proxy laat hem door, maar Authentik beslist over de dienst. Omgekeerd geeft een geslaagde login geen toegang tot Minecraft: daarvoor zijn een afzonderlijke Tailscale-groep en whitelist-vermelding nodig.
+
+## 5. Ontwerpkeuzes en alternatieven
+
+| Keuze | Reden | Alternatief | Besluitnotitie |
+| --- | --- | --- | --- |
+| VM's vanaf ISO installeren, handmatig configureren | drie VM's, elke stap controleerbaar | cloud-init-template | ⏳ `decisions/` |
+| Traefik met file provider | backends staan op andere VM's, de Docker-provider werkt enkel lokaal | Docker-provider | ⏳ `decisions/` |
+| Authentik op `media01` | past binnen het RAM-budget (5,5 GiB) naast Jellyfin | aparte identiteits-VM | ⏳ `decisions/` |
+| `nftables` op de VM's | standaard in Debian, `DOCKER-USER` voor Docker-poorten | `ufw` | ⏳ `decisions/` |
+| Traefik enkel op HTTP (poort 80) | lab met `.test`-domeinen; TLS is een uitbreiding | TLS met interne CA | ⏳ `decisions/` |
+| Jellyfin via OIDC en niet via forward auth | clients en WebSockets werken beter met native OIDC | forward auth | ⏳ `decisions/` |
+
+## 6. Resterende risico's en productieverbeteringen
+
+- **Eén Proxmox-host, één laag-2-segment:** geen fysieke scheiding tussen de zones; de scheiding rust op hostfirewalls, Docker-binding, Traefik en Authentik.
+- **Eén identity provider (Authentik):** uitval betekent dat nieuwe logins weigeren (fail closed); geen hoge beschikbaarheid.
+- **HTTP zonder TLS:** acceptabel in het lab, niet in productie.
+- **Lidmaatschap van de groep `docker`** geeft effectief root-rechten op de VM.
+- **Geen centrale logging of monitoring** (mogelijke uitbreiding).
+
+Het volledige register: `docs/testing/risk-register.md`.
+
