@@ -1,7 +1,7 @@
 # Zones, trust boundaries en toegangsregelmatrix
 
 **Laatst bijgewerkt:** 30-11-2026
-**Status:** mijlpaal 3, stap 1 (zones, rollen, trust boundaries, enforcement points). De matrix zelf (§5) volgt in stap 2.
+**Status:** mijlpaal 3, stap 2: matrix met 24 verkeersstromen. Poorten en firewalltool zijn voorlopige keuzes (⏳ bevestigen).
 
 ## 1. Zones
 
@@ -32,7 +32,7 @@ Een gebruiker mag meerdere goedgekeurde groepen combineren. Lidmaatschap van é�
 
 ## 3. Trust boundaries
 
-1. **Client naar `edge01`:** de enige ingang voor webdiensten, via de labroute of via Tailscale. Poorten: ⏳ (Traefik, TLS wel of niet).
+1. **Client naar `edge01`:** de enige ingang voor webdiensten, via de labroute of via Tailscale. Poorten: TCP 80 (Traefik `web`), TLS op 443 optioneel later (voorlopige keuze); DNS op UDP/TCP 53.
 2. **`edge01` naar de backends:** enkel de noodzakelijke webbackendpoorten op `media01` en `game01`, enkel vanaf `edge01`.
 3. **Authentik naar PostgreSQL:** enkel binnen een afgeschermd Docker-netwerk op `media01`; geen databasepoort op het VM-adres.
 4. **Tailnet-lidmaatschap is geen toegang:** de Tailscale-policy bepaalt per node en poort wie waar mag komen (deny by omission).
@@ -44,7 +44,7 @@ Een gebruiker mag meerdere goedgekeurde groepen combineren. Lidmaatschap van é�
 | Code | Enforcement point | Opmerking |
 | --- | --- | --- |
 | `TS` | Tailscale-policy (ACL, tags, groepen) | enige functionele VPN-regel: playtesters naar `game01:25565` |
-| `FW` | firewall op de VM (incl. `DOCKER-USER`-keten voor gepubliceerde Docker-poorten) | tool: ⏳ besluit (nftables of ufw) |
+| `FW` | firewall op de VM (incl. `DOCKER-USER`-keten voor gepubliceerde Docker-poorten) | voorlopig nftables (⏳ besluit vastleggen in `docs/architecture/decisions/`) |
 | `BIND` | Docker-poort enkel gebonden aan het labadres van de eigen VM | |
 | `TRF` | Traefik: host-based routing en middlewares | |
 | `AK` | Authentik: forward auth, OIDC, groepen, TOTP | primair enforcement point voor webtoegang |
@@ -55,8 +55,58 @@ Let op: poorten die Docker publiceert omzeilen gewone hostfirewallregels in de `
 
 ## 5. Toegangsregelmatrix
 
-Minstens 12 verkeersstromen. Volgt in stap 2.
+Standaardregel: wat hier niet als `Allow` staat, wordt geweigerd (deny by omission). Backendpoorten (8081, 8082) zijn voorstellen, te bevestigen bij het schrijven van de Compose-bestanden.
 
 | Nr | Bron | Doel | Protocol en poort | Actie | Reden | Enforcement point | Test-ID |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| | | | | | | | |
+| F01 | Guest (kandidaat) | `edge01`, host `join.pixelpeak.test` | TCP 80 | Allow | publieke uitnodigingspagina, geen login | `FW`, `TRF` | `WEB-01` |
+| F02 | `edge01` | `media01` join-pagebackend | TCP 8081 | Allow (enkel vanaf `edge01`) | Traefik routeert naar de statische pagina | `FW`, `BIND` | `WEB-02` |
+| F03 | Guest (kandidaat met uitnodiging) | `edge01`, host `auth.pixelpeak.test` | TCP 80 | Allow, Authentik valideert de uitnodiging | zelfregistratie enkel met geldige, tijdsgebonden uitnodiging; ongeldige of hergebruikte wordt geweigerd | `TRF`, `AK` | `IAM-03`, `IAM-04` |
+| F04 | `media-user` (Tailscale) | `edge01`, host `jellyfin.pixelpeak.test` | TCP 80 | Allow na Authentik-login (OIDC) | medewerker kijkt media; tailnet is geen toegang op zich | `TS`, `TRF`, `AK` | `VPN-01`, `JEL-01`, `PRX-01` |
+| F05 | `edge01` | `media01` Jellyfin | TCP 8096 | Allow (enkel vanaf `edge01`) | Traefik is de enige route naar Jellyfin | `FW`, `BIND` | `PRX-01` |
+| F06 | Staff, Guest, `playtester` (eindgebruikers) | `media01` Jellyfin rechtstreeks | TCP 8096 | Deny | geen omweg langs Traefik en Authentik | `FW`, `BIND` | `PRX-02` |
+| F07 | `playtester` (zonder mediagroep) | `edge01`, host `jellyfin.pixelpeak.test` | TCP 80 | Deny door Authentik | playtester bereikt de proxy maar krijgt geen Jellyfin | `AK` | `JEL-02`, `VPN-04` |
+| F08 | `edge01` (Traefik forward auth) | `media01` Authentik (server en outpost) | TCP 9000 | Allow (enkel vanaf `edge01`) | forward auth en OIDC | `FW`, `BIND` | `PRX-01`, `IAM-01` |
+| F09 | Authentik (server, worker) | PostgreSQL op `media01` | TCP 5432, enkel binnen Docker-netwerk | Allow | enige client van de database | Docker-netwerk | `PRX-03` |
+| F10 | alle andere bronnen (andere containers, `edge01`, `game01`, eindgebruikers) | PostgreSQL op `media01` | TCP 5432 | Deny | database niet breed bereikbaar, geen poort op het VM-adres | Docker-netwerk, `FW`, `BIND` | `PRX-03` |
+| F11 | `it-admin` (Tailscale) | `edge01`, host `admin.pixelpeak.test` | TCP 80 | Allow na Authentik, groep `pp-it-admins` en TOTP | beheerder gebruikt de adminapp | `TS`, `TRF`, `AK` | `IAM-01` |
+| F12 | `edge01` | `media01` adminapp | TCP 8080 | Allow (enkel vanaf `edge01`) | adminapp enkel via forward auth | `FW`, `BIND` | `IAM-01`, `PRX-03` |
+| F13 | client met zelf meegestuurde `X-Authentik-*`-header | `edge01` naar adminapp | TCP 80 | Deny (header omzeilt forward auth niet) | identity-headers komen alleen van de vertrouwde proxy | `TRF`, `AK` | `IAM-02` |
+| F14 | `map-viewer` (Tailscale) | `edge01`, host `map.pixelpeak.test` | TCP 80 | Allow na Authentik en groep `pp-map-viewers` | kaart bekijken | `TS`, `TRF`, `AK` | `MAP-01` |
+| F15 | `edge01` | `game01` kaartservice | TCP 8082 | Allow (enkel vanaf `edge01`) | kaartbackend enkel via Traefik | `FW`, `BIND` | `MAP-03` |
+| F16 | aangemelde gebruiker zonder `pp-map-viewers` | `edge01`, host `map.pixelpeak.test` | TCP 80 | Deny door Authentik | least privilege | `AK` | `MAP-02` |
+| F17 | `playtester` (Tailscale) | `game01` (eigen Tailscale-node) | TCP 25565 | Allow, Minecraft-whitelist blijft tweede controle | enige functionele Tailscale-regel voor externe spelers | `TS`, `MC` | `VPN-02`, `MC-01` |
+| F18 | lokale speler (labnetwerk) | `game01` | TCP 25565 | Allow, whitelist | lokale directe toegang | `MC`, `FW` | `MC-01` |
+| F19 | `media-user` en niet-toegelaten externe gebruiker | `game01` | TCP 25565 | Deny | medewerkers mogen niet automatisch op Minecraft | `TS` | `VPN-03`, `MC-02` |
+| F20 | iedereen | `game01` RCON | TCP 25575 | Deny | RCON uitgeschakeld, poort gesloten | `MC`, `FW` | `MC-02` |
+| F21 | Guest | Management (SSH 22, Proxmox `10.20.27.9:8006`) en interne backends | TCP 22, 8006, backendpoorten | Deny | Guest bereikt geen interne of managementzone | `FW`, `TS` | `SEC-01` |
+| F22 | Staff, `playtester` | Management (SSH, Proxmox, Traefik-dashboard, Authentik-beheer) | TCP 22, 8006, dashboard | Deny | geen beheerinterfaces voor niet-IT | `FW`, `TS`, `AK`, `SSH` | `SEC-02`, `VPN-04` |
+| F23 | `it-admin` (werkstation, sleutel) | `edge01`, `media01`, `game01` | TCP 22 | Allow met geldig account en sleutel | beheer waar technisch nodig | `FW`, `SSH` | `MGT-01` |
+| F24 | clients (labnetwerk en Tailscale Split DNS) | `edge01` DNS | UDP en TCP 53 | Allow | namen voor Jellyfin, kaart en Minecraft | `FW`, `TS` | `DNS-01` |
+
+Aanvullende regels:
+
+- **Tailnet-lidmaatschap is geen toegang:** een tailnetlid bereikt enkel de nodes en poorten die zijn beleid toestaat (F04, F11, F14, F17, F23); al het andere wordt geweigerd (`TS`, `VPN-03`, `VPN-04`).
+- **`pending`-account:** `pp-pending-players` krijgt geen Jellyfin-, kaart-, Minecraft- of beheertoegang (`AK`, `TS`, `MC`, test `IAM-05`).
+- **Uitval van Authentik:** nieuwe logins, adminapp en kaart weigeren veilig (fail closed, `TRF`, `AK`); de statische uitnodigingspagina (F01) blijft bereikbaar (test `FAIL-01`).
+
+## 6. Luisterpoorten per VM (doel voor de firewall)
+
+| VM | Poort | Doel | Wie mag erbij |
+| --- | --- | --- | --- |
+| `edge01` | TCP 80 | Traefik | labroute en Tailscale |
+| `edge01` | UDP en TCP 53 | interne DNS | labnetwerk en Tailscale |
+| `edge01` | TCP 22 | SSH | enkel `it-admin` |
+| `media01` | TCP 8096, 9000, 8080, 8081 | Jellyfin, Authentik, adminapp, uitnodigingspagina | enkel `edge01` |
+| `media01` | TCP 5432 | PostgreSQL | niemand op het VM-adres (enkel Docker-netwerk) |
+| `media01` | TCP 22 | SSH | enkel `it-admin` |
+| `game01` | TCP 25565 | Minecraft | lokaal en playtesters via Tailscale |
+| `game01` | TCP 8082 | kaartservice | enkel `edge01` |
+| `game01` | TCP 25575 | RCON | gesloten |
+| `game01` | TCP 22 | SSH | enkel `it-admin` |
+
+## 7. Testdekking
+
+De matrix verwijst naar deze test-ID's: `WEB-01`, `WEB-02`, `IAM-01` tot en met `IAM-05`, `VPN-01` tot en met `VPN-04`, `JEL-01`, `JEL-02`, `PRX-01` tot en met `PRX-03`, `MAP-01` tot en met `MAP-03`, `MC-01`, `MC-02`, `SEC-01`, `SEC-02`, `MGT-01`, `DNS-01` en `FAIL-01`.
+
+Niet in de matrix, omdat het geen netwerkverkeer is: `PVE-01` (resourcebudget) en `IAM-06` (lifecycle, zie `docs/access/enrollment-lifecycle.md`).
