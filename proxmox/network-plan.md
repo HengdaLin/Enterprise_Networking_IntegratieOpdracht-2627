@@ -6,54 +6,55 @@
 
 | Onderdeel | Waarde | Status |
 | --- | --- | --- |
-| Bridge | één bestaande Linux-bridge `vmbr0` op de Proxmox-host | ✅ |
-| Beheeradres Proxmox | `10.20.27.9:8006`, door de docent ingesteld, buiten het groepsblok, niet gewijzigd | ✅ |
-| Extra bridges of VLAN's | geen aangemaakt | ⏳ bevestigen met `ip -br link` op de host |
-| Management-uplink | door de docent ingesteld, ongewijzigd gelaten | ✅ |
-| VM-netwerkkaarten | één VirtIO-kaart per VM op `vmbr0` (`ens18` in de VM) | ✅ |
-| Subnet voor de VM's | `10.20.0.0/16`, groepsblok `10.20.27.180`–`10.20.27.189` | ✅ |
-| Gateway en DNS (VM's) | `10.20.0.1`, statisch ingesteld; ping naar de gateway 0 % packet loss | ✅ |
-| Masker, gateway en DNS (host) | nog niet vastgelegd | ⏳ `ip -br a` en `ip route` op de host |
-| Proxmox-firewall | status nog niet gecontroleerd | ⏳ |
+| Proxmox | geneste Proxmox VE binnen het cluster van de docent; wij zijn root op deze node | ✅ (opgave student) |
+| Beheeradres | `10.20.27.9/24`, administratief aan groep 9 toegewezen door de docent | ✅ (opgave student); ⏳ vastleggen in `ip-plan.md` |
+| Bridge | `vmbr0` (`bridge-ports ens18`, `bridge-stp off`, `bridge-fd 0`) | ✅ `/etc/network/interfaces` |
+| Uplink-NIC | `ens18` (VirtIO, geen IP, zelfde MAC als `vmbr0`) | ✅ |
+| Extra bridges of VLAN's | geen; `ip -br link` toont enkel `vmbr0` en de VM-interfaces | ✅ |
+| Masker en gateway (host) | `/24`; default route via `10.20.0.1` met `onlink` (gateway buiten het `/24`) | ✅ `ip route` |
+| DNS (host) | `nameserver 10.20.0.1`, `search lan` | ✅ `/etc/resolv.conf` |
+| VM-netwerkkaarten | één VirtIO per VM op `vmbr0`, `firewall=1` op alle drie | ✅ `qemu-server/*.conf` |
+| Proxmox-firewall | `pve-firewall status`: `disabled/running`, dus nu geen filtering | ✅ status; ⏳ beslissing in mijlpaal 4 |
 
-Adressen en MAC-adressen per VM: zie `docs/network/ip-plan.md` en `proxmox/vm-inventory.md`.
+Adressen en MAC's per VM: zie `docs/network/ip-plan.md` en `proxmox/vm-inventory.md`.
 
 ## 2. Schema (laag 2)
 
 ```text
   lab-LAN 10.20.0.0/16 (gateway 10.20.0.1)
         |
-  [ uplink-NIC van de Proxmox-host ]   ⏳ naam bevestigen
+     [ ens18 ]   uplink-NIC, bridge-poort
         |
-      vmbr0  (Linux-bridge, host-beheeradres 10.20.27.9)
+      vmbr0   (host-adres 10.20.27.9/24)
      /    |    \
  edge01 media01 game01
   .181   .182   .183
 ```
 
-Alle VM's zitten in hetzelfde laag-2-segment. De bridge zelf scheidt het verkeer tussen de VM's dus niet. Segmentatie moet daarom in de VM's en in de applicatielaag gebeuren.
+Alle VM's zitten in hetzelfde laag-2-segment. De bridge scheidt het verkeer tussen de VM's niet, dus segmentatie moet in de VM's en de applicatielaag gebeuren.
 
-**Huidige stand:** er is nog geen afdwinging ingesteld. Na de herstart luistert enkel SSH op TCP 22 (zie `docs/operations/installation-runbook.md`).
+**Huidige stand:** er is nog geen afdwinging ingesteld. Op de VM's luistert na de herstart enkel SSH op TCP 22 (zie `docs/operations/installation-runbook.md`). De Proxmox-firewall staat uit.
 
 **Gepland:**
 
 | Maatregel | Mijlpaal |
 | --- | --- |
-| hostfirewall (`nftables`) met `DOCKER-USER` | 4 |
-| backendpoorten enkel binden aan het eigen labadres en alleen `edge01` toelaten | 8 |
+| hostfirewall (`nftables`) met `DOCKER-USER` op de VM's | 4 |
+| beslissing over de Proxmox-firewall (F21b) | 4 |
+| backendpoorten binden aan het eigen labadres, alleen `edge01` toelaten | 8 |
 | Traefik als enige normale ingang voor webdiensten | 8 |
 | Authentik als enforcement point voor webtoegang | 9 en 10 |
 
-De uitwerking staat in `docs/network/zones-access-matrix.md`.
+Uitwerking: `docs/network/zones-access-matrix.md`.
 
 ## 3. Ontwerpkeuzes
 
-- **Bestaande `vmbr0` gebruiken** in plaats van een extra bridge of VLAN: de opdracht (§5.2) schrijft dat zo voor en de management-uplink mag niet veranderen.
-- **`edge01` is geen gateway of NAT-router.** Het is het toegangspunt voor webdiensten; het internetverkeer van `media01` en `game01` loopt via de labgateway `10.20.0.1`.
+- **Bestaande `vmbr0` gebruiken** zonder extra bridge of VLAN: de opdracht (§5.2) schrijft dat voor.
+- **`edge01` is geen gateway of NAT-router.** Het internetverkeer van `media01` en `game01` loopt via `10.20.0.1`.
 - **Tailscale op de drie VM's** en niet op de Proxmox-host (gepland, mijlpaal 5).
 
 ## 4. Open punten
 
-- ⏳ Masker, gateway en DNS van de Proxmox-host vastleggen (`ip -br a`, `ip route`).
-- ⏳ Naam van de uplink-NIC en bevestiging dat er geen extra bridges of VLAN's zijn (`ip -br link`).
-- ⏳ Proxmox-firewallstatus noteren (Datacenter, Node en VM-niveau).
+- ⏳ Proxmox-firewall: wel of niet inschakelen. Regel op poort 8006 kan onszelf buitensluiten, dus eerst een noodpad vastleggen (console via de Proxmox van de docent).
+- ⏳ Toewijzing van `10.20.27.9` (buiten het groepsblok) vastleggen in `ip-plan.md`.
+- ⏳ SSH naar de host gebeurt nu met root en wachtwoord; later op sleutels zetten, met het noodpad klaar.
