@@ -58,3 +58,4 @@ Uitwerking: `docs/network/zones-access-matrix.md`.
 - ⏳ Proxmox-firewall: wel of niet inschakelen. Regel op poort 8006 kan onszelf buitensluiten, dus eerst een noodpad vastleggen (console via de Proxmox van de docent).
 - ⏳ Toewijzing van `10.20.27.9` (buiten het groepsblok) vastleggen in `ip-plan.md`.
 - ⏳ SSH naar de host gebeurt nu met root en wachtwoord; later op sleutels zetten, met het noodpad klaar.
+
