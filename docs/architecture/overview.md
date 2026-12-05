@@ -105,10 +105,10 @@ Een tailnetlid is geen geauthenticeerde gebruiker: de proxy laat hem door, maar 
 | --- | --- | --- | --- |
 | VM's vanaf ISO installeren, handmatig configureren | drie VM's, elke stap controleerbaar | cloud-init-template | ⏳ `decisions/` |
 | Traefik met file provider | backends staan op andere VM's, de Docker-provider werkt enkel lokaal | Docker-provider | ⏳ `decisions/` |
-| Authentik op `media01` | past binnen het RAM-budget (5,5 GiB) naast Jellyfin | aparte identiteits-VM | ⏳ `decisions/` |
-| `nftables` op de VM's | standaard in Debian, `DOCKER-USER` voor Docker-poorten | `ufw` | ⏳ `decisions/` |
+| Authentik op `media01` | de opdracht plaatst Authentik, PostgreSQL en worker op `media01` (§5.1); of het RAM-budget (5,5 GiB) volstaat naast Jellyfin is nog niet gemeten (⏳ `PVE-01`) | aparte identiteits-VM, valt buiten de verplichte VM-indeling | ⏳ `decisions/` |
+| `nftables` op de VM's | pakket beschikbaar in Debian (⏳ controleren met `dpkg -l nftables`); `DOCKER-USER` voor Docker-poorten | `ufw` | ⏳ `decisions/` |
 | Traefik enkel op HTTP (poort 80) | lab met `.test`-domeinen; TLS is een uitbreiding | TLS met interne CA | ⏳ `decisions/` |
-| Jellyfin via OIDC en niet via forward auth | clients en WebSockets werken beter met native OIDC | forward auth | ⏳ `decisions/` |
+| Jellyfin via OIDC en niet via forward auth | de opdracht schrijft OIDC voor (§6.8, door de docent goedgekeurde SSO/OIDC-plugin); forward auth is hier geen alternatief | forward auth (alleen voor adminapp en kaart) | ⏳ `decisions/` |
 
 ## 6. Resterende risico's en productieverbeteringen
 
@@ -117,6 +117,8 @@ Een tailnetlid is geen geauthenticeerde gebruiker: de proxy laat hem door, maar 
 - **HTTP zonder TLS:** acceptabel in het lab, niet in productie.
 - **Lidmaatschap van de groep `docker`** geeft effectief root-rechten op de VM.
 - **Geen centrale logging of monitoring** (mogelijke uitbreiding).
+- **Proxmox-firewall uit:** `pve-firewall status` geeft `disabled`; de beslissing volgt in mijlpaal 4 (zie F21b in `docs/network/zones-access-matrix.md`).
+- **Tailscale als externe control plane:** de coördinatie van de tailnet gebeurt buiten het lab; uitval of misbruik van het account raakt de VPN-toegang.
 
 Het volledige register: `docs/testing/risk-register.md`.
 

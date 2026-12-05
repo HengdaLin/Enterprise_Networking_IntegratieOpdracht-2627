@@ -13,15 +13,23 @@ Gemeten op 29-11-2026 in de Proxmox-webinterface (versie 9.2.2, node `Enterprise
 | Opslag (`/`) | 71,68 GiB | 5,32 GiB (7,42 %) |
 | Swap | niet in gebruik | n.v.t. |
 
-Screenshot: ⏳ pad toevoegen in de repository.
+Gemeten op 04-12-2026, met de drie VM's aangemaakt (`zpool list`):
+
+| Resource | Totaal | Gebruikt | Vrij |
+| --- | --- | --- | --- |
+| ZFS-pool `rpool` | 74 G | 17,9 G | 56,1 G |
+
+De opslagwaarde van 120,13 GiB in de Proxmox-webinterface (Datacenter, Summary) is waarschijnlijk `local` en `local-zfs` samen, terwijl ze dezelfde pool delen (⏳ eigen afleiding). De bron voor vrije ruimte is daarom `zpool list` en `zfs list`. 
+
+Screenshots: ⏳ paden toevoegen in de repository.
 
 ## 2. Toewijzing per VM
 
 | VM | vCPU | RAM | Max. disk | Ballooning |
 | --- | ---: | ---: | ---: | --- |
-| `edge01` (100) | 1 | 1,5 GiB (1536 MiB) | 10 GiB | ⏳ controleren |
-| `media01` (101) | 2 | 5,5 GiB (5632 MiB) | 28 GiB | ⏳ controleren |
-| `game01` (102) | 2 | 3,5 GiB (3584 MiB) | 12 GiB | ⏳ controleren |
+| `edge01` (100) | 1 | 1,5 GiB (1536 MiB) | 10 GiB | niet ingesteld (geen balloon-regel in de config); ⏳ effect bevestigen in de GUI |
+| `media01` (101) | 2 | 5,5 GiB (5632 MiB) | 28 GiB | niet ingesteld (geen balloon-regel in de config); ⏳ effect bevestigen in de GUI |
+| `game01` (102) | 2 | 3,5 GiB (3584 MiB) | 12 GiB | niet ingesteld (geen balloon-regel in de config); ⏳ effect bevestigen in de GUI |
 | **Totaal** | **5** | **10,5 GiB** | **50 GiB** | |
 
 Er is geen afwijking van de richtwaarden uit de opdracht.
@@ -31,14 +39,14 @@ Er is geen afwijking van de richtwaarden uit de opdracht.
 | Resource | Berekening | Marge |
 | --- | --- | --- |
 | RAM | 14,57 GiB totaal − 10,5 GiB VM's − 2,89 GiB host in rust | ≈ 1,2 GiB |
-| Opslag (alle disks volledig gevuld) | 71,68 GiB − 5,32 GiB gebruikt − 50 GiB VM-disks | ≈ 16,4 GiB |
+| Opslag (worst case: alle VM-disks volledig gevuld) | `zfs list` 04-12-2026: 53,8 G vrij; VM-disks gebruiken 8,74 G van 50 G virtueel; ISO 3,8 G | ≈ 12,5 G met ISO, ≈ 16,3 G zonder (eigen berekening) |
 
-Dit zijn rekenkundige marges, geen metingen onder belasting. De ZFS-cache neemt RAM in dat bij druk wordt vrijgegeven. De opslagmarge ligt slechts ±1,4 GiB boven de vereiste 15 GB, dus:
+Dit zijn rekenkundige marges, geen metingen onder belasting. De ZFS-cache neemt RAM in dat bij druk wordt vrijgegeven. In het worst-case-scenario ligt de opslagmarge met de ISO onder de vereiste 15 GB en zonder ISO er net boven, dus:
 
-- de installatie-ISO (enkele GiB) uit de `local`-opslag verwijderen als hij niet meer nodig is: ⏳;
-- thin provisioning op `local-zfs` controleren: ⏳;
+- de installatie-ISO (3,8 G) was nog als cd-rom gekoppeld aan alle drie de VM's; loskoppelen en uit de `local`-opslag verwijderen: ⏳ (uitvoeren op 04-12-2026, resultaat bijwerken);
+- thin provisioning op `local-zfs`: ✅ `refreserv none` op alle VM-disks (`zfs list`, 04-12-2026);
 - maximaal één tijdelijke snapshot per VM en die na de test opruimen;
-- vrije ruimte controleren met `zpool list` na het aanmaken van de VM's: ⏳.
+- vrije ruimte opnieuw controleren met `zpool list` na het verwijderen van de ISO: ⏳.
 
 ## 4. Beheersregels
 
@@ -52,7 +60,7 @@ Dit zijn rekenkundige marges, geen metingen onder belasting. De ZFS-cache neemt 
 | Datum | Uitvoerder | Scenario | Host CPU | Host RAM | Swap | Vrije opslag | Bewijs |
 | --- | --- | --- | ---: | ---: | ---: | ---: | --- |
 | 29-11-2026 | Hengda Lin | host in rust, nog geen VM's | ±1,2 % | 2,89 GiB | 0 | ≈ 66 GiB | screenshot Summary |
-| ⏳ | | drie VM's actief, idle | | | | | |
+| 04-12-2026 | Hengda Lin | drie VM's actief, nog geen applicatiecontainers (⏳ bevestigen) | 3 % | 4,98 GiB volgens GUI; `free -h`: 5,2 Gi gebruikt, 9,4 Gi beschikbaar | 0 (`swapon --show` leeg) | 56,1 G (`zpool list`) | Datacenter Summary, `free -h` |
 | ⏳ | | Jellyfin speelt testbestand af | | | | | |
 | ⏳ | | Minecraft met verbonden spelers | | | | | |
 | ⏳ | | Authentik-login en forward auth | | | | | |

@@ -99,16 +99,18 @@ Aanvullende regels:
 
 | VM | Poort | Doel | Wie mag erbij |
 | --- | --- | --- | --- |
+| `edge01` | TCP 80 | Traefik | labroute en Tailscale |
+| `edge01` | UDP en TCP 53 | interne DNS | labnetwerk en Tailscale |
 | `edge01` | TCP 22 | SSH | enkel account en sleutel van `it-admin`; via Tailscale enkel wat de policy toestaat ⏳ |
 | `media01` | TCP 8096, 9000, 8080, 8081 | Jellyfin, Authentik, adminapp, uitnodigingspagina | enkel `edge01` |
 | `media01` | TCP 5432 | PostgreSQL | niemand op het VM-adres (enkel Docker-netwerk) |
-| `media01` | TCP 22 | SSH | enkel `it-admin` |
+| `media01` | TCP 22 | SSH | enkel account en sleutel van `it-admin`; via Tailscale enkel wat de policy toestaat ⏳ |
 | `game01` | TCP 25565 | Minecraft | lokaal en playtesters via Tailscale |
 | `game01` | TCP 8082 | kaartservice | enkel `edge01` |
 | `game01` | TCP 25575 | RCON | gesloten |
-| `game01` | TCP 22 | SSH | enkel `it-admin` |
+| `game01` | TCP 22 | SSH | enkel account en sleutel van `it-admin`; via Tailscale enkel wat de policy toestaat ⏳ |
 
-enkel account en sleutel van `it-admin`; via Tailscale enkel wat de policy toestaat ⏳
+
 
 ## 7. Testdekking
 
