@@ -1,6 +1,6 @@
 # Architectuuroverzicht
 
-**Laatst bijgewerkt:** 30-11-2026
+**Laatst bijgewerkt:** 04-12-2026
 **Status:** ontwerp (mijlpaal 3). Alleen de VM-basis (Debian, netwerk, Docker) is gebouwd; Tailscale, Traefik, Authentik en de applicaties volgen in de mijlpalen 5 tot en met 10.
 
 ## 1. Overkoepelend schema
