@@ -91,3 +91,39 @@ VPN (Tailscale), reverse proxy (Traefik), identiteit (Authentik), applicaties en
 
 ⏳ onderbouwd antwoord invullen op het einde.
 
+### 04-12-2026 – Proxmox-host en netwerkplan vastgelegd
+
+- **Doel:** de gegevens van de Proxmox-host zelf vastleggen die nog `⏳` stonden in `proxmox/network-plan.md`.
+- **Aanpak:** SSH als root naar de host, alleen leesopdrachten: `ip -br a`, `ip route`, `ip -br link`, `cat /etc/network/interfaces`, `cat /etc/resolv.conf`, `pve-firewall status` en `grep` op `/etc/pve/qemu-server/*.conf`.
+- **Resultaat:** bridge `vmbr0` met `bridge-ports ens18`, host-adres `10.20.27.9/24`, default route via `10.20.0.1`, DNS `10.20.0.1`; geen extra bridges of VLAN's; `pve-firewall status` geeft `disabled/running`; alle drie de VM-netwerkkaarten hebben `firewall=1`.
+- **Correctie:** de Proxmox-node is mijn eigen geneste Proxmox binnen het cluster van de docent en ik ben root. Een eerdere aanname in de documentatie dat de host door de docent beheerd en niet te wijzigen was, klopte niet; `network-plan.md` is herschreven.
+- **Open:** beslissing over de Proxmox-firewall (F21b) en het vastleggen van de toewijzing van `10.20.27.9` (buiten het groepsblok). ⏳
+- **Verwijzing:** `proxmox/network-plan.md`.
+
+### 04-12-2026 – Resourcebudget gecontroleerd en ISO losgekoppeld
+
+- **Doel:** het resourcebudget controleren tegen de werkelijke configuratie.
+- **Aanpak:** `/etc/pve/qemu-server/*.conf`, `zpool list`, `zfs list`, `free -h`, `swapon --show` en `ls -lh /var/lib/vz/template/iso`.
+- **Resultaat:** 5 vCPU, 10,5 GiB RAM en 50 GiB virtuele disk komen overeen met het budget. `rpool` heeft 74 G met 56,1 G vrij; thin provisioning (`refreserv none`); geen swap. De "120 GiB" in de webinterface telt `local` en `local-zfs` samen, die dezelfde pool delen (eigen afleiding).
+- **Bevinding:** de installatie-ISO was nog als cd-rom (`ide2`) aan alle drie de VM's gekoppeld.
+- **Beslissing:** ISO losgekoppeld (`qm set <vmid> --ide2 none,media=cdrom`, gecontroleerd in de configs) maar bewust niet verwijderd. De eis van minstens 15 GB vrij is gehaald (56,1 G); alleen in het extreme scenario waarin alle VM-disks volledig vollopen zakt de vrije ruimte onder de 15 GB (≈ 12,5 G met ISO, eigen berekening).
+- **Open:** effect van ballooning bevestigen in de webinterface; `PVE-01` onder belasting meten. ⏳
+- **Verwijzing:** `docs/architecture/resource-budget.md`, test `PVE-01`.
+
+## Securityarchitectuur (mijlpaal 3)
+
+### 04-12-2026 – Zones, toegangsmatrix en architectuuroverzicht gecontroleerd
+
+- **Doel:** controleren of `docs/network/zones-access-matrix.md` en `docs/architecture/overview.md` kloppen met de opdracht en met wat bewezen is.
+- **Aanpak:** de documenten naast de opdracht gelegd (§5.1, §5.2, §6.3 en §6.8) en naast de hostuitvoer.
+- **Resultaat:** matrix met 26 regels (F01 t/m F25 en F21b), elk met bron, doel, protocol en poort, actie, reden, enforcement point en test-ID.
+- **Aanpassingen na controle:**
+  - F19 beperkt tot het Tailscale-pad; voor lokaal verkeer naar Minecraft (F18) bepaalt alleen de whitelist wie binnenkomt.
+  - Labroute toegevoegd bij F04, F11 en F14.
+  - Proxmox-webinterface als aparte regel F21b met open beslissing, in plaats van een afdwinging die ik nog niet instelde.
+  - F25 toegevoegd: de Jellyfin-container moet Authentik bereiken voor de OIDC-flow.
+  - In `overview.md` zijn zinnen die afdwinging als bestaand voorstelden aangepast naar "nog niet ingesteld".
+- **AI-voorstellen gecontroleerd tegen opdracht en uitvoer; gecorrigeerd:** de aanname dat de Proxmox-host door de docent beheerd wordt, een verkeerd aantal stromen in de kop (25 in plaats van 26), en het advies om de ISO te verwijderen terwijl de eis al gehaald was.
+- **Besluitnotities:** `docs/architecture/decisions/0001` (ISO-installatie) en `0002` (statische DNS) toegevoegd.
+- **Open:** F21b (Proxmox-firewall), F25 (DNS voor `.test` vanuit containers). ⏳
+- **Verwijzing:** `docs/network/zones-access-matrix.md`, `docs/architecture/overview.md`, `docs/architecture/decisions/`.
