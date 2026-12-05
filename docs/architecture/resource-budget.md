@@ -43,7 +43,7 @@ Er is geen afwijking van de richtwaarden uit de opdracht.
 
 Dit zijn rekenkundige marges, geen metingen onder belasting. De ZFS-cache neemt RAM in dat bij druk wordt vrijgegeven. In het worst-case-scenario ligt de opslagmarge met de ISO onder de vereiste 15 GB en zonder ISO er net boven, dus:
 
-- de installatie-ISO (3,8 G) was nog als cd-rom gekoppeld aan alle drie de VM's; loskoppelen en uit de `local`-opslag verwijderen: ⏳ (uitvoeren op 04-12-2026, resultaat bijwerken);
+- de installatie-ISO (3,8 G) was als cd-rom gekoppeld aan alle drie de VM's; op 04-12-2026 losgekoppeld met `qm set <vmid> --ide2 none,media=cdrom` (✅ gecontroleerd in `/etc/pve/qemu-server/*.conf`) en daarna uit de `local`-opslag verwijderd: ⏳ (resultaat invullen na het meten);
 - thin provisioning op `local-zfs`: ✅ `refreserv none` op alle VM-disks (`zfs list`, 04-12-2026);
 - maximaal één tijdelijke snapshot per VM en die na de test opruimen;
 - vrije ruimte opnieuw controleren met `zpool list` na het verwijderen van de ISO: ⏳.
