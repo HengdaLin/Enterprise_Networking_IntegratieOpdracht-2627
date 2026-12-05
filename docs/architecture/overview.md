@@ -112,7 +112,7 @@ Een tailnetlid is geen geauthenticeerde gebruiker: de proxy laat hem door, maar 
 
 ## 6. Resterende risico's en productieverbeteringen
 
-- **Eén Proxmox-host, één laag-2-segment:** geen fysieke scheiding tussen de zones; de scheiding rust op hostfirewalls, Docker-binding, Traefik en Authentik.
+- **Eén Proxmox-host, één laag-2-segment:** geen fysieke scheiding tussen de zones; de scheiding moet rusten op hostfirewalls, Docker-binding, Traefik en Authentik (nog niet ingesteld, zie `proxmox/network-plan.md`).
 - **Eén identity provider (Authentik):** uitval betekent dat nieuwe logins weigeren (fail closed); geen hoge beschikbaarheid.
 - **HTTP zonder TLS:** acceptabel in het lab, niet in productie.
 - **Lidmaatschap van de groep `docker`** geeft effectief root-rechten op de VM.

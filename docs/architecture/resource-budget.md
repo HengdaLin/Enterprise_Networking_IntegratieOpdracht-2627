@@ -1,6 +1,6 @@
 # Resourcebudget
 
-**Laatst bijgewerkt:** 30-11-2026
+**Laatst bijgewerkt:** 04-12-2026.
 
 ## 1. Beschikbaar op de Proxmox-machine
 
@@ -41,12 +41,14 @@ Er is geen afwijking van de richtwaarden uit de opdracht.
 | RAM | 14,57 GiB totaal − 10,5 GiB VM's − 2,89 GiB host in rust | ≈ 1,2 GiB |
 | Opslag (worst case: alle VM-disks volledig gevuld) | `zfs list` 04-12-2026: 53,8 G vrij; VM-disks gebruiken 8,74 G van 50 G virtueel; ISO 3,8 G | ≈ 12,5 G met ISO, ≈ 16,3 G zonder (eigen berekening) |
 
-Dit zijn rekenkundige marges, geen metingen onder belasting. De ZFS-cache neemt RAM in dat bij druk wordt vrijgegeven. In het worst-case-scenario ligt de opslagmarge met de ISO onder de vereiste 15 GB en zonder ISO er net boven, dus:
+Dit zijn rekenkundige marges, geen metingen onder belasting. De ZFS-cache neemt RAM in dat bij druk wordt vrijgegeven.
 
-- de installatie-ISO (3,8 G) was als cd-rom gekoppeld aan alle drie de VM's; op 04-12-2026 losgekoppeld met `qm set <vmid> --ide2 none,media=cdrom` (✅ gecontroleerd in `/etc/pve/qemu-server/*.conf`) en daarna uit de `local`-opslag verwijderd: ⏳ (resultaat invullen na het meten);
+De eis (minstens 15 GB vrij op de Proxmox-host) is op 04-12-2026 gemeten gehaald: 56,1 G vrij (`zpool list`). Alleen in het extreme scenario waarin alle VM-disks volledig vollopen (50 G virtueel, nu 8,74 G in gebruik) zakt de vrije ruimte naar ≈ 12,5 G met de ISO en ≈ 16,3 G zonder (eigen berekening). Daarom:
+
+- de installatie-ISO (3,8 G) blijft bewust op `local` staan voor een eventuele herinstallatie; hij is op 04-12-2026 van alle drie de VM's losgekoppeld (`ide2: none,media=cdrom`, ✅ gecontroleerd in `/etc/pve/qemu-server/*.conf`). Verwijderen zodra de vrije ruimte onder 25 G komt (eigen drempel) of als dat nodig is voor de eis;
 - thin provisioning op `local-zfs`: ✅ `refreserv none` op alle VM-disks (`zfs list`, 04-12-2026);
 - maximaal één tijdelijke snapshot per VM en die na de test opruimen;
-- vrije ruimte opnieuw controleren met `zpool list` na het verwijderen van de ISO: ⏳.
+- vrije ruimte controleren met `zpool list` bij elke mijlpaal en na het toevoegen van grote data (Jellyfin-testmedia, Minecraft-wereld): ⏳.
 
 ## 4. Beheersregels
 
