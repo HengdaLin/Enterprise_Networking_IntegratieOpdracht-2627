@@ -166,5 +166,12 @@ VPN (Tailscale), reverse proxy (Traefik), identiteit (Authentik), applicaties en
 - **Beperkingen:** herstarttest enkel op `edge01` (⏳ `media01`, `game01`); SSH is beperkt tot één IPv4-adres (verandert het adres, dan is de Proxmox-console het noodpad); IPv6-SSH is niet getest (⏳); gepubliceerde Docker-poorten vallen niet onder `INPUT`; `DOCKER-USER` is nog leeg en komt bij de Compose-bestanden (⏳ `PRX-02`, `PRX-03`, `WEB-02`, `MAP-03`).
 - **Verwijzing:** `edge01/firewall/`, `media01/firewall/`, `game01/firewall/`, `docs/architecture/decisions/0003-nftables-als-hostfirewall.md`, runbook §13, tests `SEC-01` en `SEC-02` (gedeeltelijk, nog `BLOCKED`).
 
+## 06-12-2026: Tailscale-baseline (mijlpaal 5)
 
+- **Doel:** de drie VM's in een tailnet met tags en een minimale policy, zonder de bestaande hostfirewall te omzeilen.
+- **Gedaan:** tags en policy aangemaakt; Tailscale op de drie VM's geïnstalleerd en gekoppeld met `--advertise-tags`; allow-all vervangen door een baselinepolicy met tests; `nftables` uitgebreid met SSH via `tailscale0` (rollbacktimer gebruikt).
+- **Geleerd:** zonder grant ziet een node de andere niet meer (`no matching peer`); de hostfirewall blijft ook voor tailnetverkeer beslissen. Tailscale kiest eerst DERP en schakelt daarna over op een direct pad, ook tussen de VM's over het LAN.
+- **Fout onderweg:** nftables-regel eerst buiten de chain geplaatst; `nft -c -f` had dat vóór activering opgevangen.
+- **Bewijs:** `docs/operations/installation-runbook.md` §15.4.
+- ⏳ Rebootproef, key-expiry en negatieve test met een tweede identiteit.
 

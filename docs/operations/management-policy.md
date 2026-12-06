@@ -15,7 +15,7 @@
 | Wijzigingen | vooraf snapshot (`baseline-docker`), een open sessie als vangnet, syntaxcontrole, tijdelijke activatie met rollback-timer, positieve én negatieve test, daarna vastleggen in logboek en Git | ✅ toegepast bij SSH en firewall |
 | Noodpad | Proxmox-console van de VM en snapshot `baseline-docker` | ✅ snapshots bestaan (06-12-2026) |
 | Proxmox-host | beheer als root op `10.20.27.9`; firewall staat uit; beslissing over F21b is bewust uitgesteld | ⏳ open, zie R06 en F21b |
-| Beheer via Tailscale | enkel wat de Tailscale-policy toestaat | ⏳ na mijlpaal 5 |
+| Beheer via Tailscale | enkel `autogroup:admin`, TCP 22, en op de VM enkel vanaf het beheertoestel (`100.124.14.97` op `tailscale0`) | getest op 06-12-2026 (runbook §15.4, meting 9 t/m 11); ⏳ negatieve test met tweede identiteit |
 | Secrets | geen secrets, tokens, uitnodigingslinks of volledige sleutelvingerafdrukken in Git of documentatie | ✅ afspraak, gecontroleerd per commit (⏳ vaste controle) |
 
 ## 2. Loggingafspraken

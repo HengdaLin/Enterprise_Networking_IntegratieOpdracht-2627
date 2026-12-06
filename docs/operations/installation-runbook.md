@@ -326,3 +326,79 @@ Let op: nooit `flush ruleset` gebruiken; dat wist de tabellen van Docker.
 3. Tags `week-02` en `week-03` in Git zetten wanneer ze kloppen met de oplevermomenten ⏳.
 4. Firewall uitbreiden bij elke nieuwe dienst (Traefik 80, DNS 53, backendpoorten via `DOCKER-USER`), daarna de negatieve tests `SEC-01`, `SEC-02`, `PRX-02` en `PRX-03` ⏳.
 
+## 15. Tailscale-baseline (mijlpaal 5)
+
+**Status:** uitgevoerd en getest op 06-12-2026. Wat nog niet bewezen is, staat als ⏳ in §15.5.
+
+### 15.1 Resultaat
+
+| VM | Tag | Tailnetadres |
+|---|---|---|
+| `edge01` | `tag:edge` | `100.99.30.35` |
+| `media01` | `tag:media` | `100.96.132.20` |
+| `game01` | `tag:game` | `100.85.34.87` |
+
+Tailnet: `tail1fdff0.ts.net` (gratis plan, één gebruiker). Het beheertoestel (mijn pc, geen tag) heeft `100.124.14.97`. Tailscale 1.106.4 uit de officiële Debian-repo (`trixie`).
+
+### 15.2 Uitvoering
+
+1. In de Tailscale-policy eerst `tagOwners` voor de drie tags aangemaakt (bestand: `docs/network/tailscale-policy.hujson`).
+2. Op elke VM de repo toegevoegd en het pakket geïnstalleerd:
+
+```bash
+curl -fsSL https://pkgs.tailscale.com/stable/debian/trixie.noarmor.gpg | sudo tee /usr/share/keyrings/tailscale-archive-keyring.gpg >/dev/null
+curl -fsSL https://pkgs.tailscale.com/stable/debian/trixie.tailscale-keyring.list | sudo tee /etc/apt/sources.list.d/tailscale.list
+sudo apt-get update && sudo apt-get install -y tailscale
+```
+
+3. Interactief gekoppeld, zonder auth-key (geen geheim in shellgeschiedenis of repo):
+
+```bash
+sudo tailscale up --hostname=<vm> --advertise-tags=tag:<rol> --accept-dns=false --ssh=false
+```
+
+- `--accept-dns=false`: Tailscale blijft van `/etc/resolv.conf` af (Split DNS volgt in mijlpaal 6, zie ADR 0002).
+- `--ssh=false`: ik gebruik mijn eigen gehardende OpenSSH (§10); Tailscale SSH is niet in gebruik en het SSH-blok is uit de policy verwijderd.
+
+4. De standaardpolicy (alles naar alles) vervangen door de baselinepolicy uit `tailscale-policy.hujson`.
+5. Hostfirewall uitgebreid (`edge01|media01|game01/firewall/nftables.conf`) met één regel, geactiveerd met de rollbacktimer uit §13:
+
+```
+iifname "tailscale0" ip saddr 100.124.14.97 tcp dport 22 accept
+```
+
+### 15.3 Ontwerp (twee lagen)
+
+| Laag | Wat | Beslist |
+|---|---|---|
+| Tailscale-policy | `autogroup:admin` → tags, enkel TCP 22 | wie de VM überhaupt ziet en bereikt |
+| `nftables` op de VM | SSH via `tailscale0` enkel vanaf `100.124.14.97` | wat de VM zelf toelaat |
+
+Beide moeten toestaan. VM-naar-VM-regels staan er bewust nog niet in; ze komen per dienst (zie `docs/network/zones-access-matrix.md`). Besluit: ADR 0004.
+
+### 15.4 Metingen (06-12-2026)
+
+| # | Meting | Resultaat |
+|---|---|---|
+| 1 | `tailscale version`, `systemctl is-active tailscaled` op de drie VM's | `1.106.4`, `active` |
+| 2 | `tailscale status --json` (Tags) | `tag:edge`, `tag:media`, `tag:game` correct |
+| 3 | `tailscale ping` tussen de VM's | eerst DERP (lhr/ams), daarna direct via `10.20.27.18x:41641` in 2 ms |
+| 4 | `tailscale ping` pc → `edge01` | eerst DERP(ams), 119 en 33 ms; daarna direct via publiek adres `109.133.x.x:53785` in 14 ms |
+| 5 | Met allow-all-policy: `ping` `media01` → `edge01` | OK (64,5 en 3,96 ms) |
+| 6 | Zelfde policy: TCP 22 `media01` → `edge01` | geweigerd (timeout): `nftables` laat enkel `10.21.2.100` toe |
+| 7 | Na baselinepolicy: `ping` `media01` → `edge01` | 100% loss |
+| 8 | Na baselinepolicy: `tailscale ping edge01` vanaf `media01` | `no matching peer`: zonder grant is de peer onzichtbaar |
+| 9 | Pc → `edge01:22` met policy toe, vóór de nft-regel | `TcpTestSucceeded: False` (hostfirewall) |
+| 10 | Pc → `edge01:22`, na de nft-regel | `True`; `ssh hengda@100.99.30.35` geeft `edge01` |
+| 11 | Zelfde SSH-test naar `media01` en `game01` via hun tailnetadres | geslaagd (`hostname` teruggekregen) |
+
+Conclusie uit 5 t/m 8: de Tailscale-policy en de hostfirewall werken onafhankelijk van elkaar. Conclusie uit 9 en 10: beide lagen moeten openstaan voor toegang.
+
+### 15.5 Nog te bewijzen (⏳)
+
+- ⏳ Rebootproef: komen `tailscaled` en de `tailscale0`-regel na een herstart terug op alle drie.
+- ⏳ In de console controleren dat de gelabelde nodes geen key-expiry hebben.
+- ⏳ Negatieve test met een tweede identiteit (geen `autogroup:admin`) → SSH geweigerd. Dat hoort bij `VPN-04` en `SEC-02`.
+- ⏳ Split DNS (mijlpaal 6) en de VPN-policy per dienst.
+
+
