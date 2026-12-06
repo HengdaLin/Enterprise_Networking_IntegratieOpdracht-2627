@@ -1,9 +1,9 @@
 # Tailscale-policy
 
 **Laatst bijgewerkt:** 06-12-2026
-**Bron van waarheid:** `docs/network/tailscale-policy.hujson` (identiek aan wat in de console staat). Besluit: `docs/architecture/decisions/0004-tailscale-policy-default-deny-met-tags.md`.
+**Bron van waarheid:** `docs/network/tailscale-policy.hujson` (op de e-mailadressen na identiek aan wat in de console staat). Besluit: `docs/architecture/decisions/0004-tailscale-policy-default-deny-met-tags.md`.
 
-## 1. Tags
+## 1. Tags en groepen
 
 | Tag | VM | Eigenaar van de tag |
 |---|---|---|
@@ -11,12 +11,9 @@
 | `tag:media` | `media01` | `autogroup:admin` |
 | `tag:game` | `game01` | `autogroup:admin` |
 
-### Groepen
-
 | Groep | Doel | Leden |
 |---|---|---|
 | `group:minecraft` | Minecraft-playtesters met netwerktoegang tot `game01:25565` | testidentiteit (tweede account); lidmaatschap wordt toegekend en ingetrokken via **Users → Edit group membership** |
-| `group:minecraft` | `tag:game` | TCP 25565 | enige functionele gebruikersregel (opdracht §6.4); de Minecraft-whitelist blijft een tweede controle |
 
 ## 2. Toegang (grants)
 
@@ -24,7 +21,6 @@
 |---|---|---|---|
 | `autogroup:admin` | `tag:edge`, `tag:media`, `tag:game` | TCP 22 | beheer via SSH |
 | `group:minecraft` | `tag:game` | TCP 25565 | enige functionele gebruikersregel (opdracht §6.4); de Minecraft-whitelist blijft een tweede controle |
-
 
 Al het andere is geweigerd. Tags kunnen elkaar niet bereiken (zie meting 7 en 8 in `docs/operations/installation-runbook.md` §15.4).
 
@@ -41,7 +37,7 @@ De `tests` in het bestand lopen bij elke opslag en bewaken onder meer: de beheer
 
 ## 5. Nog niet geregeld (⏳)
 
-- ⏳ Aparte media-only-identiteit en tweede testidentiteit voor Authentik-rollen; testidentiteit voor Minecraft is nu één tweede account (Member) dat in en uit `group:minecraft` wordt gezet.
-- ⏳ Grants per dienst: Minecraft (`game01:25565`), Jellyfin, Traefik.
-- ⏳ Split DNS (mijlpaal 6).
+- ⏳ Grants voor gewone tailnetgebruikers naar `edge01` (DNS en Traefik).
+- ⏳ Aparte media-only-identiteit en tweede testidentiteit voor Authentik-rollen; de testidentiteit voor Minecraft is nu één tweede account (Member) dat in en uit `group:minecraft` wordt gezet.
+- ⏳ Split DNS.
 - ⏳ Laptop `100.68.211.65` toevoegen aan de hostfirewall-regel voor de verdediging.

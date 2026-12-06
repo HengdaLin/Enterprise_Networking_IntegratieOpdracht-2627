@@ -461,4 +461,39 @@ Het `.env` (met `MC_VERSION`, `MC_WHITELIST`, `GAME_LAN_IP`, `GAME_TS_IP`) staat
 - ⏳ `DOCKER-USER`-regels: poort 25565 op het labadres is nu bereikbaar voor het hele `/16`-labnetwerk (dus ook voor andere groepen). Dat is volgens de opdracht "lokaal rechtstreeks bereikbaar", maar het risico hoort in `docs/testing/risk-register.md`.
 - ⏳ Resourcemeting onder belasting (`PVE-01`).
 
+## 17. Interne DNS en Split DNS (mijlpaal 6)
+
+### 17.1 Ontwerp
+
+- `pixelpeak.test` is een gereserveerd testdomein (RFC 2606/6761) en bestaat niet in het publieke DNS.
+- Op `edge01` draaien twee CoreDNS-containers met de `hosts`-plugin: `pp-dns-lan` (`10.20.27.181:53`, labview) en `pp-dns-ts` (`100.99.30.35:53`, Tailscale-view).
+- Namen: `jellyfin`, `auth`, `admin`, `join`, `map` wijzen naar `edge01` (Traefik); `minecraft` wijst rechtstreeks naar `game01` (lab `10.20.27.183`, Tailscale `100.85.34.87`).
+- Tailscale: Console → DNS → Nameserver `100.99.30.35`, beperkt tot het domein `pixelpeak.test`; Override DNS servers uit; MagicDNS aan.
+- Policy: grant `autogroup:member` naar `tag:edge` op TCP/UDP 53, zonder applicatierechten.
+
+### 17.2 Hardening van de containers
+
+`read_only`, `cap_drop: ALL` met enkel `NET_BIND_SERVICE`, `no-new-privileges`, `mem_limit: 64m`; poorten enkel gebonden aan de twee adressen van `edge01`.
+
+### 17.3 Metingen
+
+| # | Controle | Resultaat |
+| --- | --- | --- |
+| 1 | `docker ps` op `edge01` | `pp-dns-lan` en `pp-dns-ts` draaien |
+| 2 | labview: `nslookup jellyfin.pixelpeak.test 10.20.27.181` | `10.20.27.181` |
+| 3 | labview: `nslookup google.com 10.20.27.181` | `Query refused` |
+| 4 | Tailscale-view op testtoestel (Gmail): `Resolve-DnsName minecraft.pixelpeak.test` | `100.85.34.87` |
+| 5 | idem op werkstation (beheerder) | `100.85.34.87` |
+| 6 | `Resolve-DnsName jellyfin.pixelpeak.test` | `100.99.30.35` |
+| 7 | `Resolve-DnsName www.vives.be` | lost op (Split DNS kaapt geen internet-DNS) |
+| 8 | `Resolve-DnsName bestaatniet.pixelpeak.test` | `RCODE_SERVER_FAILURE` |
+
+Resultaat: zie `DNS-01` in `docs/testing/acceptance-tests.md`.
+
+### 17.4 Nog te bewijzen (⏳)
+
+- ⏳ Rebootproef van `edge01`: starten de DNS-containers en binden ze het Tailscale-adres nog na een herstart?
+- ⏳ Images vastpinnen op digest in plaats van `:latest`.
+- ⏳ Open beslissing F25: DNS voor `.test` binnen containers.
+
 

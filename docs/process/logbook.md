@@ -184,6 +184,13 @@ VPN (Tailscale), reverse proxy (Traefik), identiteit (Authentik), applicaties en
 - **Bewijs:** `docs/testing/acceptance-tests.md` (`VPN-02`, `VPN-03`, `MC-02`) en `docs/operations/installation-runbook.md` §16.
 - ⏳ Join via Tailscale met whitelist-weigering, Split DNS, `DOCKER-USER`-regels.
 
+## 06-12-2026: Interne DNS en Split DNS (mijlpaal 6, deel 2)
 
+- **Doel:** namen voor Jellyfin, kaart en Minecraft die op het lab en via Tailscale naar het juiste adres wijzen.
+- **Gedaan:** twee CoreDNS-containers op `edge01` (labview en Tailscale-view), grant voor poort 53 voor gewone tailnetgebruikers, Split DNS in de Tailscale-console beperkt tot `pixelpeak.test`.
+- **Geleerd:** `.test` is gereserveerd en hoeft niet gekocht te worden; Split DNS stuurt enkel dat domein naar `edge01`; een open resolver is vermeden (`Query refused` voor externe namen).
+- **Fout onderweg:** een `accept`-regel van de policy-test per ongeluk in `grants` geplaatst; hersteld door ze in de test te zetten.
+- **Bewijs:** `DNS-01` in `docs/testing/acceptance-tests.md` en runbook §17.
+- ⏳ Rebootproef `edge01`, images op digest.
 
 

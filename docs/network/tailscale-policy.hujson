@@ -1,5 +1,4 @@
 // PixelPeak Studios - policy mijlpaal 6 (06-12-2026)
-// E-mailadressen hieronder zijn placeholders; in de console staan de echte adressen.
 // Principe: standaard niets. VM-naar-VM-regels komen per dienst in latere mijlpalen.
 {
 	"tagOwners": {
@@ -10,25 +9,46 @@
 
 	// Gebruikers in deze groep mogen Minecraft bereiken. Toevoegen of verwijderen = toegang geven of intrekken.
 	"groups": {
-		"group:minecraft": ["testspeler@example.com"],
+		"group:minecraft": ["hengdalin2002@gmail.com"],
 	},
 
 	"grants": [
 		// Beheer: de tailnet-beheerder mag enkel SSH (TCP 22) naar de drie VM-tags.
-		{"src": ["autogroup:admin"], "dst": ["tag:edge", "tag:media", "tag:game"], "ip": ["tcp:22"]},
+		{
+			"src": ["autogroup:admin"],
+			"dst": ["tag:edge", "tag:media", "tag:game"],
+			"ip":  ["tcp:22"],
+		},
 
 		// Minecraft: enkel de groep, enkel TCP 25565, enkel naar game01.
 		{"src": ["group:minecraft"], "dst": ["tag:game"], "ip": ["tcp:25565"]},
+
+		// DNS: elke tailnetgebruiker mag de interne DNS op edge01 bereiken (geen applicatierechten, opdracht §6.4).
+		{
+			"src": ["autogroup:member"],
+			"dst": ["tag:edge"],
+			"ip":  ["tcp:53", "udp:53"],
+		},
 	],
 
+	// Deze tests lopen telkens de policy opgeslagen wordt.
 	"tests": [
 		{
-			"src":    "beheerder@example.com",
-			"accept": ["tag:edge:22", "tag:media:22", "tag:game:22"],
+			"src":    "hengdalin2002@icloud.com",
+			"accept": ["tag:edge:22", "tag:media:22", "tag:game:22", "tag:edge:53"],
 			"deny":   ["tag:media:8096", "tag:game:25565"],
 		},
-		{"src": "tag:edge",  "deny": ["tag:media:22", "tag:game:22", "tag:media:8096"]},
-		{"src": "tag:media", "deny": ["tag:edge:22",  "tag:game:22", "tag:game:25565"]},
-		{"src": "tag:game",  "deny": ["tag:edge:22",  "tag:media:22", "tag:media:8096"]},
+		{
+			"src":  "tag:edge",
+			"deny": ["tag:media:22", "tag:game:22", "tag:media:8096"],
+		},
+		{
+			"src":  "tag:media",
+			"deny": ["tag:edge:22", "tag:game:22", "tag:game:25565"],
+		},
+		{
+			"src":  "tag:game",
+			"deny": ["tag:edge:22", "tag:media:22", "tag:media:8096"],
+		},
 	],
 }

@@ -1,7 +1,9 @@
 # Acceptatietests
 
-**Laatst bijgewerkt:** 06-12-2026
-**Status:** testmatrix opgesteld (28 verplichte tests uit de opdracht, §7). Vier tests zijn uitgevoerd (`MGT-01`, `VPN-02`, `VPN-03`, `MC-02`: `PASS`); de overige staan op `BLOCKED` omdat de diensten waarop ze steunen nog niet bestaan. Een status wordt pas `PASS` of `FAIL` met ingevulde uitvoering en bewijs.
+**Laatst bijgewerkt:** 06-12-2026 
+**Status:** testmatrix opgesteld (28 verplichte tests uit de opdracht, §7). 
+Vijf tests zijn uitgevoerd (`MGT-01`, `VPN-02`, `VPN-03`, `MC-02`, `DNS-01`: `PASS`); 
+de overige staan op `BLOCKED` omdat de diensten waarop ze steunen nog niet bestaan. Een status wordt pas `PASS` of `FAIL` met ingevulde uitvoering en bewijs.
 
 ## 1. Werkwijze
 
@@ -24,7 +26,7 @@
 | `VPN-02` | positief | playtester bereikt de Tailscale-node van `game01` op TCP/25565 | F17 | `PASS` | n.v.t. (zie §4); join met Minecraft-client via Tailscale en whitelist onder `MC-01` ⏳ |
 | `VPN-03` | negatief | media-only gebruiker bereikt Minecraft niet | F19 | `PASS` | n.v.t. (zie §4); testidentiteit is een gewone tailnetgebruiker, aparte media-only-identiteit volgt met Authentik ⏳ |
 | `VPN-04` | gelaagd | playtester bereikt de proxy, maar Authentik weigert Jellyfin; SSH weigert zonder geldig account en sleutel | F07, F22 | `BLOCKED` | Tailscale, Traefik en Authentik ontbreken; SSH-deel getest (runbook §10) |
-| `DNS-01` | positief | Jellyfin, wereldkaart en Minecraft worden via Split DNS correct opgelost | F24 | `BLOCKED` | DNS op `edge01` en Tailscale Split DNS ontbreken |
+| `DNS-01` | positief | Jellyfin, wereldkaart en Minecraft worden via Split DNS correct opgelost | F24 | `PASS` | uitgevoerd 06-12-2026, zie §4 |
 | `PRX-01` | positief | Traefik routeert Jellyfin, Authentik, admin, uitnodiging en wereldkaart correct | F04, F05, F08 | `BLOCKED` | Traefik en backends ontbreken |
 | `PRX-02` | negatief | Jellyfin-poort `8096` is niet rechtstreeks bereikbaar voor eindgebruikers | F06 | `BLOCKED` | Jellyfin en firewall ontbreken |
 | `PRX-03` | negatief | database-, uitnodigings- en kaartbackendpoorten en het Traefik-dashboard zijn niet breed bereikbaar | F09, F10, F12 | `BLOCKED` | backends, Compose-binding en firewall ontbreken |
@@ -149,6 +151,23 @@ Afbakening: dit bewijst het netwerkpad op TCP-niveau. Een echte join met een Min
 | Issue bij afwijking | n.v.t. |
 
 Afbakening: de testidentiteit is een gewone tailnetgebruiker (opdracht §6.4). Een aparte media-only-gebruiker in Authentik volgt later (⏳). Dit bewijst ook het intrekken: na het verwijderen uit de groep verdwijnt de toegang meteen (voorbereiding op `IAM-06`).
+
+#### DNS-01
+
+| Veld | Waarde |
+| --- | --- |
+| Test-ID | `DNS-01` |
+| Datum en uitvoerder | 06-12-2026, ±21:48 tot 21:55, Hengda Lin |
+| Precondities en identiteit | twee views van `pixelpeak.test` op `edge01` (CoreDNS): labview op `10.20.27.181`, Tailscale-view op `100.99.30.35`; Tailscale Split DNS voor `pixelpeak.test` naar `100.99.30.35`; grant `autogroup:member` naar `tag:edge` op TCP/UDP 53. Identiteiten: gewone tailnetgebruiker (Gmail, Member) op het testtoestel en beheerder (Owner) op het werkstation; labview vanaf het werkstation met expliciete server |
+| Concrete actie | `Resolve-DnsName` en `nslookup` voor `minecraft`, `jellyfin` en `map` onder `pixelpeak.test`; controle op `www.vives.be` en op een onbestaande naam |
+| Verwacht resultaat | labview: Jellyfin en kaart `10.20.27.181`, Minecraft `10.20.27.183`; Tailscale-view: Jellyfin en kaart `100.99.30.35`, Minecraft `100.85.34.87`; gewone internetnamen blijven oplossen; onbekende namen mislukken |
+| Werkelijk resultaat | labview en Tailscale-view geven de verwachte adressen, op beide identiteiten; `www.vives.be` lost op; `bestaatniet.pixelpeak.test` geeft `RCODE_SERVER_FAILURE`; `google.com` bij de interne DNS-server geeft `Query refused` (geen open resolver) |
+| Status | `PASS` |
+| Bewijs (beknopt, geredigeerd) | `minecraft.pixelpeak.test A 100.85.34.87`, `jellyfin.pixelpeak.test A 100.99.30.35` (Tailscale-view); `minecraft` `10.20.27.183`, `jellyfin` `10.20.27.181` (labview) |
+| Issue bij afwijking | n.v.t. Bevinding: onbekende namen geven SERVFAIL in plaats van NXDOMAIN (gedrag van de `hosts`-plugin zonder fallthrough); geen functioneel effect |
+
+Afbakening: dit bewijst naamresolutie, niet de bereikbaarheid van Jellyfin of de kaart. Die hangen af van Traefik en de backends (`PRX-01`).
+
 
 #### MC-02
 
