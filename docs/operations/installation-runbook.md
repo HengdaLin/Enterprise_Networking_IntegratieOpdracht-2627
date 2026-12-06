@@ -295,10 +295,33 @@ De UDP-poorten 68 en 546 zijn verdwenen. Docker opent zonder gepubliceerde conta
 | Alleen SSH luistert na herstart | ✅ | ✅ | ✅ |
 | SSH wachtwoordlogin uit | ✅ | ✅ | ✅ |
 
-## 13. Volgende stappen
+## 13. Hostfirewall (nftables, `INPUT`)
+
+Uitgevoerd op 06-12-2026 op `edge01`, `media01` en `game01`; configuratie in `edge01/firewall/nftables.conf`, `media01/firewall/nftables.conf` en `game01/firewall/nftables.conf`. Besluit: `docs/architecture/decisions/0003-nftables-als-hostfirewall.md`.
+
+Werkwijze per VM (met een open SSH-sessie en een rollback-timer als vangnet):
+
+```bash
+sudo cp /etc/nftables.conf /etc/nftables.conf.bak
+# regelset schrijven naar /etc/nftables.conf (zie de bestanden in de repository)
+sudo nft -c -f /etc/nftables.conf && echo "syntax-ok"
+sudo systemd-run --on-active=300 --unit=nft-rollback /usr/sbin/nft delete table inet pixelpeak
+sudo nft -f /etc/nftables.conf && echo "toegepast"
+# testen (positief en negatief), daarna bevestigen:
+sudo systemctl stop nft-rollback.timer
+sudo systemctl enable nftables
+```
+
+Let op: nooit `flush ruleset` gebruiken; dat wist de tabellen van Docker.
+
+**Resultaat (06-12-2026):** SSH met sleutel vanaf `10.21.2.100` slaagt op alle drie; TCP 22 vanaf een andere VM is geweigerd terwijl ping slaagt (positieve controle); de geweigerde `SYN` staat in het kernellog. Na een volledige herstart van `edge01` blijven de regels, `docker` en `ssh` actief en bestaan de Docker-tabellen en `DOCKER-USER` nog.
+
+**Nog niet gedaan (⏳):** herstarttest op `media01` en `game01`; IPv6-SSH testen; regels voor Traefik (80), DNS (53), Tailscale en de backendpoorten; `DOCKER-USER`-regels.
+
+## 14. Volgende stappen
 
 1. Proxmox: ballooning in de GUI bevestigen en de repositories regelen (enterprise-repository uit, no-subscription aan) ⏳.
 2. Snapshots `baseline-docker` (genomen op 06-12-2026) na afloop van de tests opruimen; maximaal één snapshot per VM ⏳.
 3. Tags `week-02` en `week-03` in Git zetten wanneer ze kloppen met de oplevermomenten ⏳.
-4. Firewall met nftables en `DOCKER-USER` (mijlpaal 4), daarna de negatieve tests `SEC-01` en `SEC-02` ⏳.
+4. Firewall uitbreiden bij elke nieuwe dienst (Traefik 80, DNS 53, backendpoorten via `DOCKER-USER`), daarna de negatieve tests `SEC-01`, `SEC-02`, `PRX-02` en `PRX-03` ⏳.
 
