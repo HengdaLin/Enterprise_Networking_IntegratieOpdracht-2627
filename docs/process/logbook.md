@@ -212,6 +212,12 @@ VPN (Tailscale), reverse proxy (Traefik), identiteit (Authentik), applicaties en
 - **Bewijs:** runbook §19. `PRX-01` en `PRX-03` blijven `BLOCKED` tot alle routes en backends bestaan.
 - ⏳ Authentik en forward auth; routes voor `auth`, `admin`, `join`, `map`; rebootproef `edge01`.
 
+### 2026-12-07 — Authentik op media01 (mijlpaal 9, deel 1)
+- Authentik 2026.11.0 uitgerold (postgres, server, worker) met limieten en zonder Docker-socket. Poort 9000 is via nftables enkel bereikbaar vanaf edge01.
+- Route `auth.pixelpeak.test` toegevoegd aan Traefik: health check geeft 200 zonder tunnel.
+- Eerste setup via SSH-tunnel, met de firewall al actief. De setup-flow gaf op het einde een avatar-fout (cosmetisch, gebruiker is aangemaakt).
+- Volgende stap: groepen, testidentiteiten, forward auth, OIDC voor Jellyfin.
+
 
 
 

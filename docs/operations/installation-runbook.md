@@ -564,6 +564,27 @@ Resultaat: zie `PRX-02` in `docs/testing/acceptance-tests.md`.
 - ⏳ Rebootproef van `edge01`: starten DNS en Traefik, en binden ze het Tailscale-adres na een herstart?
 - ⏳ Besluit over TLS (voorlopig HTTP; zie decision notes).
 
+## 20. Authentik op media01 (mijlpaal 9, deel 1)
+
+**Doel:** centrale identiteitsprovider. Authentik draait op media01 en is alleen via Traefik op edge01 bereikbaar.
+
+**Stack** (`~/authentik`, bron: `media01/authentik/compose.yml`): `postgresql` (postgres:16-alpine, geen gepubliceerde poort), `server` (`ghcr.io/goauthentik/server:2026.11.0`, poort 9000 op het LAN-IP van media01) en `worker` (zelfde image). Alle services hebben `no-new-privileges`, CPU- en geheugenlimieten, en geen Docker-socket. Geheimen staan in `~/authentik/.env` (chmod 600, alleen op media01, niet in Git). `.env.example` bevat enkel placeholders.
+
+**Isolatie van poort 9000:** de `forward`-keten in `media01/firewall/nftables.conf` laat verkeer naar 10.20.27.182:9000 enkel toe van 10.20.27.181 (edge01). Zonder `ct direction original` zouden ook antwoordpakketten gedropt worden.
+
+**Eerste setup:** de flow `/if/flow/initial-setup/` laat de eerste bezoeker `akadmin` instellen. De firewall stond daarom al actief vóór de eerste start. De setup is uitgevoerd via een SSH-tunnel (`ssh -L 9000:10.20.27.182:9000 hengda@10.20.27.182`). Localhost op de pc is alleen het eindpunt van die tunnel.
+
+**Bevinding:** na het opslaan toont de setup-flow "Something went wrong". De logs tonen `AttributeError: 'NoneType' object has no attribute 'email'` in de avatar-stap, omdat de sessie op dat moment nog anoniem is. De gebruiker is wel aangemaakt en inloggen werkt. Het is cosmetisch.
+
+**Bewijs (2026-12-07):**
+- `docker compose ps`: server, worker en postgres draaien (de eerste start duurde enkele minuten door databasemigraties).
+- Vanaf de pc zonder tunnel is poort 9000 op media01 niet bereikbaar (`TcpTestSucceeded: False`).
+- `curl.exe http://auth.pixelpeak.test/-/health/live/` via Traefik geeft `200`.
+- Inloggen als `akadmin` werkt, het dashboard toont Status OK en 1 van 1 outpost healthy.
+
+**⏳ Nog niet getest:** groepen en testidentiteiten, enrollment met uitnodiging, TOTP voor IT-beheer, forward auth in Traefik, OIDC voor Jellyfin, reboot van media01.
+
+
 
 
 
