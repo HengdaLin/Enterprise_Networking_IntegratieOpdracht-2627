@@ -21,7 +21,7 @@
 | Listenerinventaris ná Docker en na herstart | ✅ klaar | §11 |
 | Adresconflictcontrole (`arping`) uitgevoerd | ✅ klaar (06-12-2026, zie beperking in `ip-plan.md`) | `docs/network/ip-plan.md` §5 |
 | Proxmox-host: masker, thin provisioning, `zpool list`, ISO losgekoppeld | ✅ klaar (04/05-12-2026); ballooning in de GUI bevestigen ⏳ | `docs/architecture/resource-budget.md` |
-| SSH: wachtwoordlogin uit, negatieve test uitgevoerd | ⏳ gepland week 4 | §10 |
+| SSH: wachtwoordlogin uit, negatieve test uitgevoerd | ✅ klaar (06-12-2026) | §10 |
 
 ## 2. Specificaties
 
@@ -215,27 +215,48 @@ Resultaat op `edge01`, `media01` en `game01`: `docker --version` meldt 29.10.1 (
 
 Beveiligingsnota: lidmaatschap van de groep `docker` geeft effectief root-rechten op de VM. Dit hoort in `docs/testing/risk-register.md`.
 
-## 10. SSH-hardening (gepland voor mijlpaal 4, nog niet uitgevoerd)
+## 10. SSH-hardening (mijlpaal 4)
 
-Tot dan accepteert SSH naast sleutels nog wachtwoorden. Doel: SSH weigert zonder geldige sleutel (nodig voor testen `MGT-01` en `VPN-04`). Eerst een tweede terminal met sleutelverbinding open houden:
+Uitgevoerd op 06-12-2026 op `edge01`, `media01` en `game01`. Voor de wijziging is per VM een snapshot `baseline-docker` genomen (terugvaloptie naast de Proxmox-console).
 
-```bash
-sudo tee /etc/ssh/sshd_config.d/10-hardening.conf >/dev/null <<'EOF'
-PasswordAuthentication no
-PermitRootLogin no
-EOF
-sudo sshd -t && sudo systemctl reload ssh
-sudo sshd -T | grep -E '^(passwordauthentication|permitrootlogin)'
-```
-
-Negatieve test vanaf het werkstation (moet falen):
+Vooraf bewezen dat sleutellogin werkt (vanaf het werkstation, per VM):
 
 ```powershell
-ssh -o PubkeyAuthentication=no hengda@10.20.27.181
-# verwacht: Permission denied (publickey)
+ssh -o PreferredAuthentications=publickey -o PasswordAuthentication=no -v hengda@10.20.27.181 "echo sleutel-ok"
+# verwacht: Authenticated to ... using "publickey" en sleutel-ok
 ```
 
-Terugvaloptie bij problemen: Proxmox-console van de VM. **Resultaat:** ⏳ invullen.
+Uitgangssituatie (`sudo sshd -T` op `edge01`): `passwordauthentication yes`, `permitrootlogin without-password`, `x11forwarding yes`, `maxauthtries 6`, geen `allowusers`.
+
+Configuratie (met een tweede sessie open als vangnet):
+
+```bash
+sudo tee /etc/ssh/sshd_config.d/10-hardening.conf > /dev/null <<'EOF'
+# Mijlpaal 4: SSH-hardening
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+PubkeyAuthentication yes
+X11Forwarding no
+MaxAuthTries 3
+LoginGraceTime 30
+AllowUsers hengda
+EOF
+sudo sshd -t && echo "syntax-ok"
+sudo systemctl reload ssh && systemctl is-active ssh
+```
+
+Tests vanaf het werkstation (nieuwe terminal):
+
+```powershell
+ssh -o PreferredAuthentications=publickey -o PasswordAuthentication=no hengda@10.20.27.181 "echo sleutel-ok"   # verwacht: sleutel-ok
+ssh -o PreferredAuthentications=password -o PubkeyAuthentication=no hengda@10.20.27.181 "echo mag-niet"        # verwacht: Permission denied (publickey)
+ssh -o PreferredAuthentications=publickey root@10.20.27.181 "echo mag-niet"                                  # verwacht: Permission denied (publickey)
+```
+
+**Resultaat (06-12-2026):** op `.181`, `.182` en `.183` slaagt de sleutellogin en geven wachtwoordlogin en root-login `Permission denied (publickey)`; `ssh` blijft `active`.
+
+**Nog niet getest:** SSH vanaf een tweede, niet-geautoriseerde identiteit en via Tailscale (⏳ `SEC-02`, `VPN-04`). `AllowUsers` bevat voorlopig enkel `hengda`.
 
 ## 11. Listenerinventaris
 
