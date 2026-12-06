@@ -149,7 +149,13 @@ VPN (Tailscale), reverse proxy (Traefik), identiteit (Authentik), applicaties en
 - **Beperking:** een moment-opname; geen bewijs dat een ander toestel de adressen later niet neemt. ⏳ herhalen na grote wijzigingen.
 - **Verwijzing:** `docs/network/ip-plan.md`.
 
+### 06-12-2026 – Baseline-snapshots en SSH-hardening
 
+- **Doel:** SSH enkel met sleutel en enkel voor de beheergebruiker (mijlpaal 4), zonder mezelf buiten te sluiten.
+- **Aanpak:** eerst op de host `qm snapshot <vmid> baseline-docker` voor VM 100, 101 en 102 (pool daarna nog 56,1 G vrij; freeze/thaw van het gastbestandssysteem slaagde, dus de QEMU guest agent werkt). Daarna de actieve instellingen gelezen met `sshd -T`: `passwordauthentication yes`, `permitrootlogin without-password`, `x11forwarding yes`, `maxauthtries 6`, geen `allowusers`. Vervolgens bewezen dat sleutellogin werkt (`ssh -o PreferredAuthentications=publickey -o PasswordAuthentication=no -v`, `Authenticated … using "publickey"` op alle drie). Daarna drop-in `/etc/ssh/sshd_config.d/10-hardening.conf` geplaatst (`PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin no`, `X11Forwarding no`, `MaxAuthTries 3`, `LoginGraceTime 30`, `AllowUsers hengda`), met `sshd -t` gecontroleerd en met `systemctl reload ssh` geactiveerd, per VM, met een open sessie als vangnet.
+- **Resultaat:** op `edge01`, `media01` en `game01` slaagt de sleutellogin; wachtwoordlogin en root-login geven `Permission denied (publickey)`; `ssh` blijft `active`.
+- **Beperking:** nog niet getest vanaf een tweede, niet-geautoriseerde identiteit of via Tailscale (⏳ `VPN-04`, `SEC-02`). `AllowUsers` beperkt tot één account.
+- **Verwijzing:** `docs/operations/installation-runbook.md` §10, tests `MGT-01` en `VPN-04` (SSH-deel).
 
 
 
