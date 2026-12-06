@@ -129,3 +129,22 @@ VPN (Tailscale), reverse proxy (Traefik), identiteit (Authentik), applicaties en
 - **Besluitnotities:** `docs/architecture/decisions/0001` (ISO-installatie) en `0002` (statische DNS) toegevoegd.
 - **Open:** F21b (Proxmox-firewall), F25 (DNS voor `.test` vanuit containers). ⏳
 - **Verwijzing:** `docs/network/zones-access-matrix.md`, `docs/architecture/overview.md`, `docs/architecture/decisions/`.
+
+### 06-12-2026 – IP-conflictcontrole met `arping`
+
+- **Doel:** bevestigen dat andere toestellen de adressen van het groepsblok niet gebruiken en dat `.181` t/m `.183` bij de juiste VM horen.
+- **Aanpak:** `sudo arping -c 2 -w 3 -I ens18 <ip>` vanaf `edge01` voor `.180` en `.182` t/m `.189`, en vanaf `media01` voor `.181`.
+- **Probleem:** op `media01` bestond het commando `arping` niet. Het pakket `iputils-arping` (3:20240905-3) is geïnstalleerd met `sudo apt install -y iputils-arping`.
+- **Resultaat:** `.182`, `.183` en `.181` antwoorden met de MAC's van `media01`, `game01` en `edge01`; `.180` en `.184` t/m `.189` gaven geen antwoord.
+- **Beperking:** geen antwoord (2 probes, 3 seconden) bewijst alleen dat het adres op dat moment niet reageert, niet dat het nooit gebruikt wordt.
+- **Verwijzing:** `docs/network/ip-plan.md`.
+
+
+
+
+
+
+
+
+
+
