@@ -1,6 +1,6 @@
 # Netwerk- en IP-plan
 
-**Laatst bijgewerkt:** 30-11-2026
+**Laatst bijgewerkt:** 06-11-2026
 
 ## 1. Labnetwerk en adresblok
 
@@ -18,7 +18,7 @@
 
 | Host | Interface | IP-adres | Masker | MAC-adres | Opmerking |
 | --- | --- | --- | --- | --- | --- |
-| Proxmox-host `EnterpriseNetworking` | `vmbr0` | `10.20.27.9` | ⏳ controleren (`ip -br a` op de host) | n.v.t. | beheerinterface van de docent, buiten het groepsblok, niet wijzigen |
+| Proxmox-host `EnterpriseNetworking` | `vmbr0` | `10.20.27.9` | `/24` (✅ `ip -br a`, 04-12-2026) | `bc:24:11:27:e0:cc` (zelfde als `ens18`, ✅ `ip -br link`) | eigen geneste Proxmox in het cluster van de docent; adres administratief aan groep 9 toegewezen (opgave student), buiten het groepsblok; ⏳ bevestigen met de docent (opdracht §5.2) |
 | gereserveerd | n.v.t. | `10.20.27.180` | `/16` | n.v.t. | vrij, binnen het groepsblok |
 | `edge01` (VM 100) | `ens18` | `10.20.27.181` | `/16` | `bc:24:11:21:f4:a9` | Traefik, DNS, Tailscale, filtering |
 | `media01` (VM 101) | `ens18` | `10.20.27.182` | `/16` | `bc:24:11:5a:c6:98` | Jellyfin, Authentik, PostgreSQL, adminapp, join-page |
