@@ -1,6 +1,6 @@
 # Zones, trust boundaries en toegangsregelmatrix
 
-**Laatst bijgewerkt:** 04-12-2026
+**Laatst bijgewerkt:** 05-12-2026
 **Status:** mijlpaal 3: matrix met 26 regels (F01 t/m F25 en F21b); F21b en F25 zijn nog open beslissingen. Poorten en firewalltool zijn voorlopige keuzes (⏳ bevestigen).
 
 ## 1. Zones

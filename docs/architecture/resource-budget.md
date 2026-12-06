@@ -1,6 +1,6 @@
 # Resourcebudget
 
-**Laatst bijgewerkt:** 04-12-2026.
+**Laatst bijgewerkt:** 05-12-2026
 
 ## 1. Beschikbaar op de Proxmox-machine
 

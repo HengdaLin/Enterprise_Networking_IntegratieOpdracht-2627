@@ -1,6 +1,6 @@
 # Netwerk- en IP-plan
 
-**Laatst bijgewerkt:** 06-11-2026
+**Laatst bijgewerkt:** 06-12-2026
 
 ## 1. Labnetwerk en adresblok
 
