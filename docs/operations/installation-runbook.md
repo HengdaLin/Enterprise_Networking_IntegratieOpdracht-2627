@@ -496,4 +496,39 @@ Resultaat: zie `DNS-01` in `docs/testing/acceptance-tests.md`.
 - ✅ Images vastgepind op digest (CoreDNS 1.15.0, `sha256:0a9d8c8d...`); beide containers herstart, Tailscale-view en labview opnieuw gecontroleerd.
 - ⏳ Open beslissing F25: DNS voor `.test` binnen containers.
 
+## 18. Jellyfin op `media01` (mijlpaal 8)
+
+### 18.1 Ontwerp
+
+- Image vastgepind op digest (`jellyfin/jellyfin@sha256:fea863d0...`, versie 12.4.0).
+- Container draait als gebruiker `1001:1001` (geen root), `cap_drop: ALL`, `no-new-privileges`; configuratie en cache in bind-mounts in `~/jellyfin`; mediamap alleen-lezen.
+- Limieten: `cpus: "1.0"`, `mem_limit: 1536m` (van 2 vCPU en ±5,4 GB; ruimte voor Authentik en PostgreSQL volgt).
+- Poort 8096 enkel gepubliceerd op het labadres van `media01` (`10.20.27.182`), niet op het Tailscale-adres.
+
+### 18.2 Poortbeperking (PRX-02)
+
+Docker-poorten lopen via DNAT en de `forward`-hook, dus de `input`-regels zien ze niet. In `inet pixelpeak` staat daarom een `forward`-chain (prioriteit `filter - 1`, policy `accept`) die op de oorspronkelijke bestemming matcht (`ct original ip daddr` en `ct original proto-dst`) en alles behalve `10.20.27.181` weigert. De regel is beperkt tot de heenrichting (`ct direction original`): zonder dat trof hij ook de antwoorden van de container.
+
+Activeren gebeurde met de rollbacktimer (`systemd-run --on-active=300 ...`), daarna `stop nft-rollback.timer` en `enable nftables`.
+
+### 18.3 Metingen
+
+| # | Controle | Resultaat |
+| --- | --- | --- |
+| 1 | `docker inspect pp-jellyfin` | `NanoCpus=1000000000`, `Memory=1610612736` |
+| 2 | eerste start met `user: 1000:1000` | crashlus: `Access to the path '/config/log' is denied`; oorzaak: gebruiker op `media01` heeft ID 1001 |
+| 3 | na `user: 1001:1001` | container `healthy`, `/health` geeft `200 Healthy` |
+| 4 | vóór de regel: werkstation en `edge01` naar `:8096/health` | beide `Healthy` |
+| 5 | eerste versie van de regel | werkstation en `edge01` beide geweigerd (antwoorden gedropt) |
+| 6 | met `ct direction original` | werkstation time-out, `edge01` `Healthy`, SSH werkt |
+
+Resultaat: zie `PRX-02` in `docs/testing/acceptance-tests.md`.
+
+### 18.4 Nog te bewijzen (⏳)
+
+- ⏳ Jellyfin-beheerder aangemaakt (wachtwoord niet in Git); bibliotheek nog leeg.
+- ⏳ Rebootproef van `media01`: start Jellyfin op en blijft de forward-regel actief?
+- ⏳ Jellyfin enkel via Traefik en Authentik (`PRX-01`, `VPN-01`); OIDC.
+- ⏳ Tailscale-pad van `PRX-02` (zie het testblok).
+
 

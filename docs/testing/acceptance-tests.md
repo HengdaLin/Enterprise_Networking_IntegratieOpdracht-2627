@@ -2,7 +2,7 @@
 
 **Laatst bijgewerkt:** 06-12-2026 
 **Status:** testmatrix opgesteld (28 verplichte tests uit de opdracht, §7). 
-Vijf tests zijn uitgevoerd (`MGT-01`, `VPN-02`, `VPN-03`, `MC-02`, `DNS-01`: `PASS`); 
+Zes tests zijn uitgevoerd (`MGT-01`, `VPN-02`, `VPN-03`, `MC-02`, `DNS-01`, `PRX-02`: `PASS`)
 de overige staan op `BLOCKED` omdat de diensten waarop ze steunen nog niet bestaan. Een status wordt pas `PASS` of `FAIL` met ingevulde uitvoering en bewijs.
 
 ## 1. Werkwijze
@@ -28,7 +28,7 @@ de overige staan op `BLOCKED` omdat de diensten waarop ze steunen nog niet besta
 | `VPN-04` | gelaagd | playtester bereikt de proxy, maar Authentik weigert Jellyfin; SSH weigert zonder geldig account en sleutel | F07, F22 | `BLOCKED` | Tailscale, Traefik en Authentik ontbreken; SSH-deel getest (runbook §10) |
 | `DNS-01` | positief | Jellyfin, wereldkaart en Minecraft worden via Split DNS correct opgelost | F24 | `PASS` | uitgevoerd 06-12-2026, zie §4 |
 | `PRX-01` | positief | Traefik routeert Jellyfin, Authentik, admin, uitnodiging en wereldkaart correct | F04, F05, F08 | `BLOCKED` | Traefik en backends ontbreken |
-| `PRX-02` | negatief | Jellyfin-poort `8096` is niet rechtstreeks bereikbaar voor eindgebruikers | F06 | `BLOCKED` | Jellyfin en firewall ontbreken |
+| `PRX-02` | negatief | Jellyfin-poort `8096` is niet rechtstreeks bereikbaar voor eindgebruikers | F06 | `PASS` | uitgevoerd 06-12-2026, zie §4; Tailscale-pad ⏳ |
 | `PRX-03` | negatief | database-, uitnodigings- en kaartbackendpoorten en het Traefik-dashboard zijn niet breed bereikbaar | F09, F10, F12 | `BLOCKED` | backends, Compose-binding en firewall ontbreken |
 | `WEB-01` | positief | de uitnodigingspagina is zonder login bereikbaar vanaf de afgesproken lokale labzijde en via Tailscale | F01 | `BLOCKED` | Traefik, join-page en Tailscale ontbreken |
 | `WEB-02` | segmentatie | de uitnodigingspagina draait op `media01` en alleen `edge01` bereikt haar backendpoort | F02 | `BLOCKED` | join-page-container en firewall ontbreken |
@@ -168,6 +168,21 @@ Afbakening: de testidentiteit is een gewone tailnetgebruiker (opdracht §6.4). E
 
 Afbakening: dit bewijst naamresolutie, niet de bereikbaarheid van Jellyfin of de kaart. Die hangen af van Traefik en de backends (`PRX-01`).
 
+#### PRX-02
+
+| Veld | Waarde |
+| --- | --- |
+| Test-ID | `PRX-02` |
+| Datum en uitvoerder | 06-12-2026, ±22:35 tot 22:45, Hengda Lin |
+| Precondities en identiteit | Jellyfin 12.4.0 draait op `media01` (`pp-jellyfin`, `healthy`), gepubliceerd op `10.20.27.182:8096`; werkstation van de beheerder op het lab (`10.21.2.100`, dus geen proxy) als "eindgebruiker"; `edge01` (`10.20.27.181`) als enige toegestane bron |
+| Concrete actie | `Invoke-WebRequest http://10.20.27.182:8096/health -TimeoutSec 5` op het werkstation, vóór en na het activeren van de `forward`-regel; `curl http://10.20.27.182:8096/health` op `edge01`; nieuwe SSH-sessie naar `media01` |
+| Verwacht resultaat | vóór: poort bereikbaar vanaf het werkstation; na: werkstation geweigerd (time-out), `edge01` bereikt de poort, SSH-beheer blijft werken |
+| Werkelijk resultaat | vóór: `200 Healthy` vanaf het werkstation; na: `The operation has timed out` vanaf het werkstation, `Healthy` vanaf `edge01`, SSH naar `media01` werkt |
+| Status | `PASS` |
+| Bewijs (beknopt, geredigeerd) | `nft list chain inet pixelpeak forward` toont twee regels: log (5/min) en `drop` voor `ct original` bestemming `10.20.27.182:8096` met `ip saddr != 10.20.27.181` |
+| Issue bij afwijking | n.v.t. Eerste poging (zonder `ct direction original`) blokkeerde ook `edge01`, omdat de regel de antwoordpakketten (bron: container) trof; opgelost en opnieuw getest |
+
+Afbakening: dit bewijst de weigering vanaf het labnetwerk en de toegang voor `edge01`. ⏳ Het Tailscale-pad: `Test-NetConnection 100.96.132.20 -Port 8096` vanaf een tailnet-toestel moet `False` geven (de poort is niet op het Tailscale-adres gepubliceerd en de policy kent geen grant voor `tag:media:8096`).
 
 #### MC-02
 

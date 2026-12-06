@@ -194,3 +194,19 @@ VPN (Tailscale), reverse proxy (Traefik), identiteit (Authentik), applicaties en
 - ⏳ Rebootproef `edge01`, images op digest.
 
 
+## 06-12-2026: Jellyfin en poortbeperking (mijlpaal 8, deel 1)
+
+- **Doel:** Jellyfin op `media01` zonder rechtstreeks bereikbaar te zijn voor eindgebruikers.
+- **Gedaan:** images van DNS en Minecraft op digest gezet, CPU-limiet voor Minecraft; Jellyfin op digest met CPU- en geheugenlimiet, niet-root; `forward`-regel in nftables zodat enkel `edge01` poort 8096 bereikt.
+- **Fouten onderweg:** (1) gebruikers-ID 1001 in plaats van 1000, daardoor kon Jellyfin niet in `/config` schrijven; (2) de eerste versie van de forward-regel blokkeerde ook de antwoordpakketten en dus `edge01`; opgelost met `ct direction original`; (3) regeleindes (CRLF) maakten een volledige diff van de runbook; opgelost met `.gitattributes`.
+- **Geleerd:** Docker-poorten omzeilen `INPUT`; een regel op `ct original` raakt beide richtingen tenzij je `ct direction original` toevoegt; meten vóór en na het activeren maakt zo'n fout meteen zichtbaar.
+- **Bewijs:** `PRX-02` in `docs/testing/acceptance-tests.md`, runbook §18.
+- ⏳ Jellyfin-beheerder, rebootproef `media01`, Tailscale-pad van `PRX-02`.
+
+
+
+
+
+
+
+
