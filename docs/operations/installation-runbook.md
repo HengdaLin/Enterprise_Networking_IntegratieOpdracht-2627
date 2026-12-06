@@ -22,7 +22,9 @@
 | Adresconflictcontrole (`arping`) uitgevoerd | ✅ klaar (06-12-2026, zie beperking in `ip-plan.md`) | `docs/network/ip-plan.md` §5 |
 | Proxmox-host: masker, thin provisioning, `zpool list`, ISO losgekoppeld | ✅ klaar (04/05-12-2026); ballooning in de GUI bevestigen ⏳ | `docs/architecture/resource-budget.md` |
 | SSH: wachtwoordlogin uit, negatieve test uitgevoerd | ✅ klaar (06-12-2026) | §10 |
-| Hostfirewall nftables (`INPUT`) actief op alle VM's | ✅ klaar (06-12-2026); herstarttest enkel `edge01` ⏳ | §13 |
+| Hostfirewall nftables (`INPUT`) actief op alle VM's | ✅ klaar (06-12-2026); regels blijven na herstart op alle drie (§15.5) | §13 |
+| Tailscale-baseline: tags, minimale policy, SSH via `tailscale0` | ✅ klaar (06-12-2026); Split DNS en dienstregels ⏳ | §15 |
+
 
 ## 2. Specificaties
 
@@ -317,7 +319,8 @@ Let op: nooit `flush ruleset` gebruiken; dat wist de tabellen van Docker.
 
 **Resultaat (06-12-2026):** SSH met sleutel vanaf `10.21.2.100` slaagt op alle drie; TCP 22 vanaf een andere VM is geweigerd terwijl ping slaagt (positieve controle); de geweigerde `SYN` staat in het kernellog. Na een volledige herstart van `edge01` blijven de regels, `docker` en `ssh` actief en bestaan de Docker-tabellen en `DOCKER-USER` nog.
 
-**Nog niet gedaan (⏳):** herstarttest op `media01` en `game01`; IPv6-SSH testen; regels voor Traefik (80), DNS (53), Tailscale en de backendpoorten; `DOCKER-USER`-regels.
+**Nog niet gedaan (⏳):** IPv6-SSH testen; weigerlogs op `media01` en `game01` bekijken; regels voor Traefik (80), DNS (53), de backendpoorten en Tailscale-verkeer tussen de VM's; `DOCKER-USER`-regels. De herstarttest van `media01` en `game01` staat in §15.5.
+
 
 ## 14. Volgende stappen
 
@@ -396,8 +399,10 @@ Conclusie uit 5 t/m 8: de Tailscale-policy en de hostfirewall werken onafhankeli
 
 ### 15.5 Nog te bewijzen (⏳)
 
-- ⏳ Rebootproef: komen `tailscaled` en de `tailscale0`-regel na een herstart terug op alle drie.
-- Key-expiry: in de console staat bij `edge01`, `media01` en `game01` "Expiry disabled" (06-12-2026), bewezen met screenshot.![alt text](/docs/screenshots/tailscale_machines.png)
+- Rebootproef (06-12-2026): na een volledige herstart van `edge01`, `media01` en `game01` zijn `tailscaled` en `nftables` `active`, hebben de VM's hetzelfde tailnetadres terug (`100.99.30.35`, `100.96.132.20`, `100.85.34.87`) en staat de regel voor `tailscale0` nog in `inet pixelpeak` (`grep -c tailscale0` geeft 1 op alle drie).
+- Key-expiry: in de console staat bij `edge01`, `media01` en `game01` "Expiry disabled" (06-12-2026).
+
+![Tailscale-machines met tags en Expiry disabled](../screenshots/tailscale_machines.png)
 - ⏳ Negatieve test met een tweede identiteit (geen `autogroup:admin`) → SSH geweigerd. Dat hoort bij `VPN-04` en `SEC-02`.
 - ⏳ Split DNS (mijlpaal 6) en de VPN-policy per dienst.
 - ⏳ `100.68.211.65` (laptop, gebruikersnode) toevoegen aan de `ip saddr`-regel op `tailscale0` voor de verdediging.
