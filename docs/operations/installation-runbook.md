@@ -2,7 +2,7 @@
 
 **Project:** PixelPeak Studios, Enterprise Networking (hoofdstuk 11), groep 9
 **Uitvoerder:** Hengda Lin (individuele uitvoering met toestemming van de docent)
-**Laatst bijgewerkt:** 30-11-2026
+**Laatst bijgewerkt:** 06-12-2026
 
 **Doel:** drie Debian 13-VM's (`edge01`, `media01`, `game01`) opbouwen op de Proxmox-host (`10.20.27.9`), met vaste IP-adressen binnen het groepsblok `10.20.27.180`–`10.20.27.189`, labmasker `/16`, SSH-sleutelbeheer en Docker Engine met Compose v2.
 
@@ -19,8 +19,8 @@
 | Tijdelijk DHCP-adres en `dhcpcd` verdwenen na herstart | ✅ klaar | §5.3 |
 | DNS blijft werken na herstart (statische `resolv.conf`) | ✅ klaar | §5.4 |
 | Listenerinventaris ná Docker en na herstart | ✅ klaar | §11 |
-| Adresconflictcontrole (`arping`) uitgevoerd | deels (enkel `.189` vastgelegd) | `docs/network/ip-plan.md` §5 |
-| Proxmox-host: masker, ballooning, thin provisioning, `zpool list` | ⏳ open | `docs/architecture/resource-budget.md` |
+| Adresconflictcontrole (`arping`) uitgevoerd | ✅ klaar (06-12-2026, zie beperking in `ip-plan.md`) | `docs/network/ip-plan.md` §5 |
+| Proxmox-host: masker, thin provisioning, `zpool list`, ISO losgekoppeld | ✅ klaar (04/05-12-2026); ballooning in de GUI bevestigen ⏳ | `docs/architecture/resource-budget.md` |
 | SSH: wachtwoordlogin uit, negatieve test uitgevoerd | ⏳ gepland week 4 | §10 |
 
 ## 2. Specificaties
@@ -102,7 +102,7 @@ ip -br addr
 ping -c 2 10.20.0.1
 ```
 
-### 5.3 Bevinding: DHCP-client blijft actief (open punt)
+### 5.3 Bevinding: DHCP-client blijft actief (opgelost)
 
 Na `systemctl restart networking` toonde `ip a` enkel het vaste adres. Later bleek op alle drie de VM's weer een **tweede, dynamisch adres buiten het groepsblok** op `ens18` te staan, en draaiden er nog `dhcpcd`-processen:
 
@@ -276,9 +276,7 @@ De UDP-poorten 68 en 546 zijn verdwenen. Docker opent zonder gepubliceerde conta
 
 ## 13. Volgende stappen
 
-1. `arping`-controle afronden en vastleggen voor `.180` en `.182`–`.188` (zie `docs/network/ip-plan.md` §5).
-2. Proxmox-host controleren: masker, ballooning, thin provisioning en `zpool list`, en de Debian-ISO verwijderen uit `local`.
-3. Tijdelijke snapshot per VM (`baseline-docker`) nemen en na afloop van tests opruimen (maximaal één snapshot per VM).
-4. Tag `week-02` in Git zetten.
-5. `docs/network/zones-access-matrix.md` en `docs/architecture/overview.md` opstellen (mijlpaal 3).
-6. SSH-hardening uitvoeren in mijlpaal 4 (§10).
+1. Proxmox: ballooning in de GUI bevestigen en de repositories regelen (enterprise-repository uit, no-subscription aan) ⏳.
+2. Tijdelijke snapshot per VM (`baseline-docker`) nemen en na afloop van tests opruimen (maximaal één snapshot per VM) ⏳.
+3. Tags `week-02` en `week-03` in Git zetten wanneer ze kloppen met de oplevermomenten ⏳.
+4. SSH-hardening uitvoeren in mijlpaal 4 (§10), met nftables en `DOCKER-USER` en de eerste negatieve tests `SEC-01`, `SEC-02` en `MGT-01`.
