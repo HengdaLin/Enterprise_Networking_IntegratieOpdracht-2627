@@ -1,7 +1,7 @@
 # Acceptatietests
 
 **Laatst bijgewerkt:** 06-12-2026
-**Status:** testmatrix opgesteld (28 verplichte tests uit de opdracht, §7). Er is nog **geen enkele test uitgevoerd**: alle tests staan op `BLOCKED` omdat de diensten waarop ze steunen nog niet bestaan. Een status wordt pas `PASS` of `FAIL` met ingevulde uitvoering en bewijs.
+**Status:** testmatrix opgesteld (28 verplichte tests uit de opdracht, §7). Eén test is uitgevoerd (`MGT-01`, `PASS`); de overige staan op `BLOCKED` omdat de diensten waarop ze steunen nog niet bestaan. Een status wordt pas `PASS` of `FAIL` met ingevulde uitvoering en bewijs.
 
 ## 1. Werkwijze
 
@@ -19,7 +19,7 @@
 | `PVE-01` | resource | de drie VM's blijven samen binnen CPU-, RAM- en diskbudget | n.v.t. | `BLOCKED` | enkel statische meting gedaan (04-12-2026); meting onder belasting vereist draaiende diensten, zie `resource-budget.md` §5 |
 | `SEC-01` | negatief | Guest bereikt geen interne of managementzone | F21, F21b | `BLOCKED` | firewall (mijlpaal 4) en backends nog niet aanwezig |
 | `SEC-02` | negatief | Staff of playtester kan geen beheerinterface bereiken | F21b, F22 | `BLOCKED` | firewall, Tailscale-policy en dashboards nog niet aanwezig |
-| `MGT-01` | positief | een IT-beheerder bereikt de bedoelde VM via SSH | F23 | `BLOCKED` | SSH-hardening (mijlpaal 4) nog niet gedaan |
+| `MGT-01` | positief | een IT-beheerder bereikt de bedoelde VM via SSH | F23 | `PASS` | uitgevoerd 06-12-2026, zie §4 |
 | `VPN-01` | positief | media-user bereikt Jellyfin extern via Traefik over Tailscale en moet nog altijd via Authentik | F04 | `BLOCKED` | Tailscale, Traefik, Authentik en Jellyfin ontbreken |
 | `VPN-02` | positief | playtester bereikt de Tailscale-node van `game01` op TCP/25565 | F17 | `BLOCKED` | Tailscale en Minecraft ontbreken |
 | `VPN-03` | negatief | media-only gebruiker bereikt Minecraft niet | F19 | `BLOCKED` | Tailscale-policy en Minecraft ontbreken |
@@ -45,7 +45,7 @@
 | `MC-01` | positief | toegelaten en gewhiteliste playtester kan de Minecraft-server joinen | F17, F18 | `BLOCKED` | Minecraft en whitelist ontbreken |
 | `MC-02` | negatief | niet-toegelaten externe gebruiker bereikt Minecraft niet via Tailscale en RCON is niet bereikbaar | F19, F20 | `BLOCKED` | Minecraft en Tailscale-policy ontbreken |
 
-Tellers: 28 tests, 0 `PASS`, 0 `FAIL`, 28 `BLOCKED`.
+Tellers: 28 tests, 1 `PASS`, 0 `FAIL`, 27 `BLOCKED`.
 
 ## 3. Geplande aanpak per test
 
@@ -102,4 +102,22 @@ Eén blok per test. Kopieer het sjabloon, vul het in na uitvoering en pas de sta
 
 ### Uitgevoerde tests
 
-*Nog geen.* De enige meting tot nu toe is een statische hostmeting voor `PVE-01` (04-12-2026, zie `docs/architecture/resource-budget.md` §5). Die is nog geen test onder belasting en laat `PVE-01` dus op `BLOCKED`.
+#### MGT-01
+
+| Veld | Waarde |
+| --- | --- |
+| Test-ID | `MGT-01` |
+| Datum en uitvoerder | 06-12-2026, 17:18, Hengda Lin |
+| Precondities en identiteit | rol `it-admin`: gebruiker `hengda` met eigen SSH-sleutel op het werkstation; SSH-hardening actief op alle drie de VM's (drop-in `10-hardening.conf`, `PasswordAuthentication no`, `AllowUsers hengda`); toegang via het labadres (niet via Tailscale) |
+| Concrete actie | per VM `ssh -o PreferredAuthentications=publickey -o PasswordAuthentication=no hengda@<ip> "hostname; id -un; sudo -n true; date"` voor `10.20.27.181`, `.182` en `.183` |
+| Verwacht resultaat | login lukt met sleutel op de bedoelde VM; `sudo` vraagt een wachtwoord |
+| Werkelijk resultaat | `edge01`, `media01` en `game01` antwoorden met de juiste hostname en gebruiker `hengda`; `sudo: a password is required` |
+| Status | `PASS` |
+| Bewijs (beknopt, geredigeerd) | uitvoer per VM: `edge01 / hengda / sudo: a password is required / 2026-12-06 17:18:25`, idem `media01` (17:18:26) en `game01` (17:18:27); eerder `Authenticated … using "publickey"` (runbook §10) |
+| Issue bij afwijking | n.v.t. |
+
+Afbakening: dit bewijst de positieve kant van het beheerpad vanaf het labadres. De negatieve kant (wachtwoordlogin en root geweigerd) staat in het runbook §10; die vult later `VPN-04` en `SEC-02` aan, samen met de test via Tailscale en met een tweede identiteit (⏳).
+
+#### Overige metingen
+
+De statische hostmeting voor `PVE-01` (04-12-2026, `docs/architecture/resource-budget.md` §5) is nog geen test onder belasting; `PVE-01` blijft `BLOCKED`.
