@@ -23,7 +23,7 @@
 | `VPN-01` | positief | media-user bereikt Jellyfin extern via Traefik over Tailscale en moet nog altijd via Authentik | F04 | `BLOCKED` | Tailscale, Traefik, Authentik en Jellyfin ontbreken |
 | `VPN-02` | positief | playtester bereikt de Tailscale-node van `game01` op TCP/25565 | F17 | `BLOCKED` | Tailscale en Minecraft ontbreken |
 | `VPN-03` | negatief | media-only gebruiker bereikt Minecraft niet | F19 | `BLOCKED` | Tailscale-policy en Minecraft ontbreken |
-| `VPN-04` | gelaagd | playtester bereikt de proxy, maar Authentik weigert Jellyfin; SSH weigert zonder geldig account en sleutel | F07, F22 | `BLOCKED` | Tailscale, Traefik, Authentik en SSH-hardening ontbreken |
+| `VPN-04` | gelaagd | playtester bereikt de proxy, maar Authentik weigert Jellyfin; SSH weigert zonder geldig account en sleutel | F07, F22 | `BLOCKED` | Tailscale, Traefik en Authentik ontbreken; SSH-deel getest (runbook §10) |
 | `DNS-01` | positief | Jellyfin, wereldkaart en Minecraft worden via Split DNS correct opgelost | F24 | `BLOCKED` | DNS op `edge01` en Tailscale Split DNS ontbreken |
 | `PRX-01` | positief | Traefik routeert Jellyfin, Authentik, admin, uitnodiging en wereldkaart correct | F04, F05, F08 | `BLOCKED` | Traefik en backends ontbreken |
 | `PRX-02` | negatief | Jellyfin-poort `8096` is niet rechtstreeks bereikbaar voor eindgebruikers | F06 | `BLOCKED` | Jellyfin en firewall ontbreken |
