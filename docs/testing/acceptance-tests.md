@@ -1,0 +1,105 @@
+# Acceptatietests
+
+**Laatst bijgewerkt:** 06-12-2026
+**Status:** testmatrix opgesteld (28 verplichte tests uit de opdracht, §7). Er is nog **geen enkele test uitgevoerd**: alle tests staan op `BLOCKED` omdat de diensten waarop ze steunen nog niet bestaan. Een status wordt pas `PASS` of `FAIL` met ingevulde uitvoering en bewijs.
+
+## 1. Werkwijze
+
+- Elke test heeft een eigen uitvoeringsblok in §4 met: datum en uitvoerder, precondities en identiteit, concrete actie, verwacht resultaat, werkelijk resultaat, status, bewijs en issue-verwijzing.
+- Statussen: `PASS`, `FAIL` of `BLOCKED` (opdracht §7). `BLOCKED` betekent hier: de test is nog niet uitgevoerd omdat een voorwaarde ontbreekt (de kolom *Blokkade* zegt welke).
+- Bewijs is beknopt en geredigeerd: relevante regel(s) uit een commando-uitvoer of log, met context. Een screenshot zonder context telt niet. Geen secrets, tokens, uitnodigingslinks of ongeredigeerde publieke IP's.
+- Negatieve tests worden even zorgvuldig uitgevoerd als positieve: bij elke negatieve test hoort ook een positieve controle dat het pad zonder de blokkade wél werkt (anders bewijst een mislukte verbinding niets).
+- Bij `FAIL`: issue aanmaken en hier verwijzen.
+- Poorten (8080, 8081, 8082, 8096, 9000) komen uit `docs/network/zones-access-matrix.md` en zijn nog voorlopig (⏳ bevestigen bij de Compose-bestanden).
+
+## 2. Overzicht
+
+| ID | Type | Minimale test (opdracht §7) | Matrixregels | Status | Blokkade |
+| --- | --- | --- | --- | --- | --- |
+| `PVE-01` | resource | de drie VM's blijven samen binnen CPU-, RAM- en diskbudget | n.v.t. | `BLOCKED` | enkel statische meting gedaan (04-12-2026); meting onder belasting vereist draaiende diensten, zie `resource-budget.md` §5 |
+| `SEC-01` | negatief | Guest bereikt geen interne of managementzone | F21, F21b | `BLOCKED` | firewall (mijlpaal 4) en backends nog niet aanwezig |
+| `SEC-02` | negatief | Staff of playtester kan geen beheerinterface bereiken | F21b, F22 | `BLOCKED` | firewall, Tailscale-policy en dashboards nog niet aanwezig |
+| `MGT-01` | positief | een IT-beheerder bereikt de bedoelde VM via SSH | F23 | `BLOCKED` | SSH-hardening (mijlpaal 4) nog niet gedaan |
+| `VPN-01` | positief | media-user bereikt Jellyfin extern via Traefik over Tailscale en moet nog altijd via Authentik | F04 | `BLOCKED` | Tailscale, Traefik, Authentik en Jellyfin ontbreken |
+| `VPN-02` | positief | playtester bereikt de Tailscale-node van `game01` op TCP/25565 | F17 | `BLOCKED` | Tailscale en Minecraft ontbreken |
+| `VPN-03` | negatief | media-only gebruiker bereikt Minecraft niet | F19 | `BLOCKED` | Tailscale-policy en Minecraft ontbreken |
+| `VPN-04` | gelaagd | playtester bereikt de proxy, maar Authentik weigert Jellyfin; SSH weigert zonder geldig account en sleutel | F07, F22 | `BLOCKED` | Tailscale, Traefik, Authentik en SSH-hardening ontbreken |
+| `DNS-01` | positief | Jellyfin, wereldkaart en Minecraft worden via Split DNS correct opgelost | F24 | `BLOCKED` | DNS op `edge01` en Tailscale Split DNS ontbreken |
+| `PRX-01` | positief | Traefik routeert Jellyfin, Authentik, admin, uitnodiging en wereldkaart correct | F04, F05, F08 | `BLOCKED` | Traefik en backends ontbreken |
+| `PRX-02` | negatief | Jellyfin-poort `8096` is niet rechtstreeks bereikbaar voor eindgebruikers | F06 | `BLOCKED` | Jellyfin en firewall ontbreken |
+| `PRX-03` | negatief | database-, uitnodigings- en kaartbackendpoorten en het Traefik-dashboard zijn niet breed bereikbaar | F09, F10, F12 | `BLOCKED` | backends, Compose-binding en firewall ontbreken |
+| `WEB-01` | positief | de uitnodigingspagina is zonder login bereikbaar vanaf de afgesproken lokale labzijde en via Tailscale | F01 | `BLOCKED` | Traefik, join-page en Tailscale ontbreken |
+| `WEB-02` | segmentatie | de uitnodigingspagina draait op `media01` en alleen `edge01` bereikt haar backendpoort | F02 | `BLOCKED` | join-page-container en firewall ontbreken |
+| `JEL-01` | positief | toegelaten gebruiker meldt aan via OIDC en speelt een testbestand af | F04, F25 | `BLOCKED` | Jellyfin, Authentik en OIDC-plugin ontbreken |
+| `JEL-02` | negatief | playtester zonder mediagroep krijgt geen Jellyfin-toegang | F07 | `BLOCKED` | idem |
+| `IAM-01` | MFA | adminapp vereist IT-groep en TOTP | F08, F11, F12 | `BLOCKED` | Authentik, outpost en adminapp ontbreken |
+| `IAM-02` | negatief | zelf aangeleverde identity-header omzeilt forward auth niet | F13 | `BLOCKED` | Traefik forward auth en adminapp ontbreken |
+| `IAM-03` | enrollment | een geldige, tijdsgebonden uitnodiging maakt een account in `pp-pending-players` | F03 | `BLOCKED` | Authentik ontbreekt |
+| `IAM-04` | negatief | een ongeldige, verlopen of hergebruikte uitnodiging wordt geweigerd | F03 | `BLOCKED` | Authentik ontbreekt |
+| `IAM-05` | least privilege | een pending account krijgt geen Jellyfin-, kaart-, Minecraft- of beheerrechten | n.v.t. (aanvullende regel) | `BLOCKED` | Authentik en de diensten ontbreken |
+| `IAM-06` | lifecycle | goedkeuring en offboarding wijzigen alleen de bedoelde groeps-, VPN- en whitelistrechten | n.v.t. | `BLOCKED` | Authentik, Tailscale en whitelist ontbreken; zie `docs/access/enrollment-lifecycle.md` |
+| `MAP-01` | positief | een lid van `pp-map-viewers` kan via Traefik de gegenereerde kaart op `game01` bekijken | F14 | `BLOCKED` | kaartservice, Traefik en Authentik ontbreken |
+| `MAP-02` | negatief | een aangemelde gebruiker zonder `pp-map-viewers` wordt geweigerd | F16 | `BLOCKED` | idem |
+| `MAP-03` | segmentatie | de kaartbackend op `game01` is niet rechtstreeks bereikbaar en vertrouwt geen aangeleverde identity-header | F13, F15 | `BLOCKED` | kaartservice en firewall ontbreken |
+| `FAIL-01` | uitval | nieuwe Jellyfin-login, adminapp en wereldkaart reageren veilig bij IdP/outpost-uitval; de publieke uitnodigingspagina blijft statisch bereikbaar | F01, F25 | `BLOCKED` | alle onderliggende diensten ontbreken |
+| `MC-01` | positief | toegelaten en gewhiteliste playtester kan de Minecraft-server joinen | F17, F18 | `BLOCKED` | Minecraft en whitelist ontbreken |
+| `MC-02` | negatief | niet-toegelaten externe gebruiker bereikt Minecraft niet via Tailscale en RCON is niet bereikbaar | F19, F20 | `BLOCKED` | Minecraft en Tailscale-policy ontbreken |
+
+Tellers: 28 tests, 0 `PASS`, 0 `FAIL`, 28 `BLOCKED`.
+
+## 3. Geplande aanpak per test
+
+Dit is het plan (⏳ nog niet uitgevoerd). Commando's en URL's worden bij uitvoering vervangen door wat echt gebruikt is.
+
+| ID | Identiteit en precondities | Geplande actie | Verwacht resultaat |
+| --- | --- | --- | --- |
+| `PVE-01` | host: root; drie VM's actief met Jellyfin-testbestand, Minecraft met spelers en een Authentik-login | op de host `free -h`, `swapon --show`, `zpool list` en Proxmox-Summary tijdens elk scenario; scenario's in `resource-budget.md` §5 | host-RAM en CPU binnen budget, geen swap, ≥ 15 GB vrij |
+| `SEC-01` | Guest: toestel op het labnetwerk zonder account of sleutel | vanaf dat toestel proberen: TCP 22 naar de VM's, 8006 naar `10.20.27.9`, backendpoorten 5432/8080/8081/8082/8096/9000 | VM-poorten en backends geweigerd; 8006 volgens besluit F21b (⏳, mogelijk beperkt door het restrisico) |
+| `SEC-02` | Staff (`media-user`) en playtester, elk eigen apparaat of identiteit | proberen SSH, Traefik-dashboard, Authentik-beheer en Proxmox te bereiken, via lab en via Tailscale | geweigerd door `TS`, `FW`, `SSH` of `AK`; Proxmox volgens F21b |
+| `MGT-01` | `it-admin` met eigen SSH-sleutel | `ssh` naar `edge01`, `media01` en `game01` met sleutel; `sudo -l` | login lukt met sleutel, wachtwoordlogin uit |
+| `VPN-01` | `media-user` verbonden met Tailscale | `jellyfin.pixelpeak.test` openen via Tailscale | resolutie via Split DNS, Traefik bereikt, Authentik-login vereist, daarna Jellyfin |
+| `VPN-02` | playtester in de Tailscale Minecraft-groep | TCP-connectie naar de Tailscale-node van `game01`, poort 25565 | verbinding mogelijk |
+| `VPN-03` | media-only gebruiker, niet in de Minecraft-groep | zelfde connectie naar `game01:25565` via Tailscale | verbinding geweigerd of time-out |
+| `VPN-04` | playtester zonder mediagroep | (a) Jellyfin-URL openen; (b) SSH naar een VM zonder sleutel en account | (a) proxy bereikt, Authentik weigert; (b) SSH weigert |
+| `DNS-01` | client op lab en via Tailscale | `dig`/`nslookup` voor Jellyfin, kaart en Minecraft-naam | juiste adressen per Split DNS |
+| `PRX-01` | `it-admin`, `media-user`, `map-viewer`, kandidaat | elke route via Traefik openen (Jellyfin, Authentik, admin, join, map) | elke host landt op de bedoelde backend |
+| `PRX-02` | eindgebruiker op lab en Tailscale | `curl` naar `media01:8096` | geweigerd |
+| `PRX-03` | client vanaf het lab en `edge01`/`game01` als bron | poortscan of `curl`/`nc` op 5432, 8081, 8082 en dashboardpoort | niet bereikbaar behalve vanaf `edge01` waar bedoeld; dashboard niet breed |
+| `WEB-01` | geen login, lab-client en Tailscale-client | `join.pixelpeak.test` openen | pagina zichtbaar zonder login, beide paden |
+| `WEB-02` | `docker ps` op `media01`; bronnen `edge01` en een andere host | `ss -tlnp` op `media01` en `curl` naar `media01:8081` vanaf `edge01` en vanaf andere bron | enkel `edge01` bereikt 8081 |
+| `JEL-01` | gebruiker in `pp-media-users` | OIDC-login en afspelen van één testbestand | login via Authentik, bestand speelt af (zonder zware transcoding) |
+| `JEL-02` | playtester zonder `pp-media-users` | Jellyfin openen en inloggen proberen | geweigerd |
+| `IAM-01` | `it-admin` met TOTP; gebruiker zonder IT-groep | `admin.pixelpeak.test` openen | IT-groep en TOTP vereist; anderen geweigerd |
+| `IAM-02` | zonder login | `curl -H "X-Authentik-Username: admin"` naar de adminapp via Traefik | geweigerd of header genegeerd; adminapp toont geen identiteit |
+| `IAM-03` | geldige, nog niet gebruikte uitnodiging | registreren via de uitnodiging | account bestaat in `pp-pending-players` en nergens anders |
+| `IAM-04` | ongeldige, verlopen en hergebruikte uitnodiging | elk van de drie proberen | alle drie geweigerd |
+| `IAM-05` | pending account | Jellyfin, kaart, Minecraft en beheer proberen | alles geweigerd |
+| `IAM-06` | testaccount | goedkeuren, daarna offboarden; groepen, Tailscale-groep en whitelist vergelijken vóór en na | enkel de bedoelde rechten veranderen |
+| `MAP-01` | lid van `pp-map-viewers` | `map.pixelpeak.test` openen | kaart zichtbaar |
+| `MAP-02` | aangemeld, zonder `pp-map-viewers` | zelfde URL | geweigerd |
+| `MAP-03` | bron anders dan `edge01` | `curl` naar `game01:8082`, ook met `X-Authentik-*`-header | geen toegang; header niet vertrouwd |
+| `FAIL-01` | Authentik/outpost gestopt (`docker stop`) | nieuwe Jellyfin-login, adminapp, kaart en join-pagina proberen | login, admin en kaart weigeren veilig; join-pagina blijft bereikbaar |
+| `MC-01` | gewhiteliste playtester in de Minecraft-groep | joinen op Minecraft | join lukt |
+| `MC-02` | niet-toegelaten externe gebruiker; poort 25575 | joinen via Tailscale; `nc` naar RCON | beide geweigerd |
+
+## 4. Uitvoeringen
+
+Eén blok per test. Kopieer het sjabloon, vul het in na uitvoering en pas de status in §2 aan.
+
+### Sjabloon
+
+| Veld | Waarde |
+| --- | --- |
+| Test-ID | |
+| Datum en uitvoerder | |
+| Precondities en identiteit | |
+| Concrete actie | |
+| Verwacht resultaat | |
+| Werkelijk resultaat | |
+| Status | `PASS` / `FAIL` / `BLOCKED` |
+| Bewijs (beknopt, geredigeerd) | |
+| Issue bij afwijking | |
+
+### Uitgevoerde tests
+
+*Nog geen.* De enige meting tot nu toe is een statische hostmeting voor `PVE-01` (04-12-2026, zie `docs/architecture/resource-budget.md` §5). Die is nog geen test onder belasting en laat `PVE-01` dus op `BLOCKED`.
