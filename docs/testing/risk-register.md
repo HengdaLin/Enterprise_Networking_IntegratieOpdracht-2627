@@ -1,0 +1,43 @@
+# Risicoregister
+
+**Laatst bijgewerkt:** 06-12-2026
+**Status:** eerste versie (mijlpaal 3). Kans en impact zijn eigen inschattingen (laag/middel/hoog), geen metingen. Maatregelen die nog niet bestaan staan als gepland (⏳). Het register wordt per mijlpaal bijgewerkt.
+
+Bron voor de eerste zes risico's: `docs/architecture/overview.md` §6 en `docs/network/zones-access-matrix.md`.
+
+## 1. Register
+
+| ID | Risico | Kans | Impact | Maatregel (huidig of gepland) | Restrisico | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| R01 | Eén Proxmox-host en één laag-2-segment (`vmbr0`): geen fysieke scheiding tussen de zones | hoog (feit van het ontwerp) | middel | scheiding via hostfirewalls (`FW`, `DOCKER-USER`), Docker-poortbinding (`BIND`), Traefik en Authentik; negatieve tests `SEC-01`, `PRX-02`, `PRX-03`; ⏳ firewall in mijlpaal 4 | een fout in één laag geeft direct netwerkzicht op de rest; geen VLAN's | open |
+| R02 | Eén identity provider (Authentik) zonder hoge beschikbaarheid | middel | hoog | fail closed (geen toegang bij uitval); test `FAIL-01`; ⏳ back-up van de Authentik-database | uitval blokkeert alle nieuwe logins | open |
+| R03 | HTTP zonder TLS op Traefik (enkel poort 80) | hoog | middel | enkel lab met `.test`-domeinen; ⏳ besluitnotitie; mogelijke uitbreiding: interne CA | wachtwoorden en sessiecookies gaan onversleuteld over het labnetwerk | aanvaard in lab, niet in productie |
+| R04 | Lidmaatschap van de groep `docker` geeft effectief root-rechten op de VM | middel | hoog | enkel de beheergebruiker `hengda` in de groep; SSH enkel met sleutel (⏳ mijlpaal 4) | een gestolen beheerderssleutel betekent root | open |
+| R05 | Geen centrale logging of monitoring | hoog | middel | lokale logs per container en journald; ⏳ incidentrapport laat zien wat wel traceerbaar is | late detectie, logs verdwijnen met de VM | aanvaard, uitbreiding mogelijk |
+| R06 | Proxmox-firewall staat uit (`pve-firewall status`: `disabled`, 04-12-2026) en de webinterface `10.20.27.9:8006` is vanaf het labnetwerk bereikbaar | hoog | hoog | beslissing en test via F21b/`SEC-01`; eerst een noodpad vastleggen (regel op :8006 kan onszelf buitensluiten) | tot het besluit staat is de hostbeheerinterface breed bereikbaar | open |
+| R07 | Tailscale als externe control plane: uitval of misbruik van het account raakt de VPN-toegang | laag | hoog | ACL met tags en groepen, deny by omission (F17, F19); account met MFA (⏳ bevestigen); ⏳ `tailscale-policy.md` | afhankelijk van een externe dienst | open |
+| R08 | Eén beheerder en één testidentiteit per rol: geen scheiding tussen bouwen en beheren | hoog | laag | individueel project met toestemming van de docent; ⏳ schriftelijke toestemming in `docs/process/` | geen vier-ogenprincipe | aanvaard |
+| R09 | Root-SSH met wachtwoord op de Proxmox-host (⏳ nog te controleren) | middel | hoog | ⏳ overstappen op sleutels, `PermitRootLogin` aanpassen | root op de host geeft toegang tot alle VM's | open |
+| R10 | Schijfruimte: bij volledig vollopen van alle VM-disks zakt de vrije ruimte onder de eis van 15 GB (≈ 12,5 G met ISO, ≈ 16,3 G zonder, eigen berekening) | laag | middel | thin provisioning (`refreserv none`), controle met `zpool list` per mijlpaal, ISO verwijderen onder 25 G vrij (eigen drempel) | extreem scenario; `PVE-01` onder belasting nog niet gemeten | open |
+| R11 | RAM-marge op de host is klein (≈ 1,2 GiB, rekenkundig) en ballooning-effect is niet bevestigd | middel | middel | `PVE-01` onder belasting; Minecraft-heap 2 GB en kaartcontainer 256 MB (gepland); ⏳ ballooning in de GUI bevestigen | host zou kunnen swappen bij piekbelasting | open |
+| R12 | Docker-gepubliceerde poorten omzeilen de hostfirewall (`INPUT`) | hoog (bekend Docker-gedrag) | hoog | `BIND` op het labadres en `DOCKER-USER`-regels; tests `PRX-02`, `PRX-03`, `WEB-02`, `MAP-03` | een vergeten poort is direct bereikbaar | open |
+| R13 | Identity-headers (`X-Authentik-*`) worden vertrouwd door de adminapp en kaartservice | middel | hoog | enkel `edge01` bereikt de backends; Traefik overschrijft headers; test `IAM-02`, `MAP-03` | bij omzeiling van `edge01` kan een client zich voordoen als gebruiker | open |
+| R14 | Jellyfin-container moet Authentik server-side bereiken voor OIDC (F25): `.test`-namen resolven niet vanzelf in containers | hoog | middel | ⏳ keuze tussen `extra_hosts` en DNS op `edge01` (open beslissing F25); test `JEL-01`, `FAIL-01` | OIDC faalt als de keuze niet wordt gemaakt | open |
+| R15 | Uitnodigingslinks en secrets belanden per ongeluk in Git of logs | middel | hoog | `.env.example` zonder waarden, `.gitignore`, logboekregel "geen secrets"; ⏳ controle vóór elke commit (`git diff --staged`) | menselijke fout | open |
+| R16 | Gedeelde Proxmox-omgeving binnen het cluster van de docent: uitval of wijziging aan de bovenliggende laag is niet onder mijn controle | laag | middel | ⏳ snapshots (`baseline-docker`) en config-back-ups in de repository (zonder secrets) | herstel hangt af van de bovenliggende host | open |
+| R17 | Proxmox-repository: enterprise-repository zonder abonnement, nachtelijke "Update package database" faalt | hoog | laag | ⏳ no-subscription-repository gebruiken en enterprise-repo uitzetten | geen automatische beveiligingsupdates tot opgelost | open |
+
+## 2. Resterende risico's en productieverbeteringen
+
+In productie zou ik minstens aanpassen:
+
+- zones fysiek of via VLAN's scheiden en de Proxmox-beheerinterface op een apart beheernetwerk zetten (R01, R06);
+- TLS met een interne CA op Traefik (R03);
+- Authentik met hoge beschikbaarheid en back-ups van de database (R02);
+- centrale logging en alerting (R05);
+- rootless Docker of een andere aanpak dan beheerders in de groep `docker` (R04).
+
+## 3. Bijwerken
+
+- Per mijlpaal: nieuwe risico's toevoegen, status aanpassen en bij een gesloten risico het bewijs vermelden (test-ID of commit).
+- Een risico wordt pas `gesloten` met verwijzing naar een geslaagde test in `docs/testing/acceptance-tests.md`.
