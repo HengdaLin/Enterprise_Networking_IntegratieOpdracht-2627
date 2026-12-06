@@ -93,7 +93,7 @@ VPN (Tailscale), reverse proxy (Traefik), identiteit (Authentik), applicaties en
 
 ⏳ onderbouwd antwoord invullen op het einde.
 
-### 04-12-2026 – Proxmox-host en netwerkplan vastgelegd
+### 04/05-12-2026 – Proxmox-host en netwerkplan vastgelegd
 
 - **Doel:** de gegevens van de Proxmox-host zelf vastleggen die nog `⏳` stonden in `proxmox/network-plan.md`.
 - **Aanpak:** SSH als root naar de host, alleen leesopdrachten: `ip -br a`, `ip route`, `ip -br link`, `cat /etc/network/interfaces`, `cat /etc/resolv.conf`, `pve-firewall status` en `grep` op `/etc/pve/qemu-server/*.conf`.
