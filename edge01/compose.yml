@@ -1,0 +1,35 @@
+# edge01: interne DNS (twee views van pixelpeak.test). Traefik komt later in dit bestand.
+services:
+  dns-lan:
+    image: coredns/coredns:latest
+    container_name: pp-dns-lan
+    restart: unless-stopped
+    command: ["-conf", "/etc/coredns/Corefile"]
+    ports:
+      - "10.20.27.181:53:53/udp"
+      - "10.20.27.181:53:53/tcp"
+    volumes:
+      - ./dns/Corefile.lan:/etc/coredns/Corefile:ro
+      - ./dns/hosts.lan:/etc/coredns/hosts:ro
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
+
+  dns-ts:
+    image: coredns/coredns:latest
+    container_name: pp-dns-ts
+    restart: unless-stopped
+    command: ["-conf", "/etc/coredns/Corefile"]
+    ports:
+      - "100.99.30.35:53:53/udp"
+      - "100.99.30.35:53:53/tcp"
+    volumes:
+      - ./dns/Corefile.ts:/etc/coredns/Corefile:ro
+      - ./dns/hosts.ts:/etc/coredns/hosts:ro
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m

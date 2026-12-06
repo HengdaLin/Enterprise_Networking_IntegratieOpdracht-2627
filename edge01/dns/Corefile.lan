@@ -1,0 +1,7 @@
+# Lab-view: antwoorden met labadressen. Enkel de zone pixelpeak.test; al het andere wordt niet beantwoord.
+pixelpeak.test:53 {
+    hosts /etc/coredns/hosts {
+    }
+    errors
+    log
+}
