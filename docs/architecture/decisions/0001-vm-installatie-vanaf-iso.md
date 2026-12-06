@@ -1,7 +1,7 @@
 # 0001 VM's vanaf ISO installeren
 
 **Status:** genomen
-**Datum:** 29-11-2026 (ISO geüpload op de Proxmox-host; ⏳ exacte datum bevestigen met het logboek)
+**Datum:** 29-11-2026 (ISO geüpload op de Proxmox-host; )
 
 ## Context
 De opdracht vraagt drie Debian-VM's (`edge01`, `media01`, `game01`). De opdracht schrijft geen installatiemethode voor.
