@@ -1,7 +1,7 @@
 # game01: Minecraft Java-server (mijlpaal 6). Geen secrets in dit bestand; waarden komen uit .env (zie .env.example).
 services:
   minecraft:
-    image: itzg/minecraft-server:latest
+    image: itzg/minecraft-server@sha256:34d096decd5ae963ea0d540648b9b9b1254272bf53d2f22e8f8edb277b53adfd  # "latest" op 06-12-2026, Minecraft-versie vast via MC_VERSION
     container_name: pp-minecraft
     restart: unless-stopped
     environment:
@@ -24,6 +24,6 @@ services:
     volumes:
       - mc-data:/data
     mem_limit: 2560m
-
+    cpus: "1.5"
 volumes:
   mc-data:

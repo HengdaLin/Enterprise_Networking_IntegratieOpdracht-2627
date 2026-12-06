@@ -1,7 +1,7 @@
 # edge01: interne DNS (twee views van pixelpeak.test). Traefik komt later in dit bestand.
 services:
   dns-lan:
-    image: coredns/coredns:latest
+    image: coredns/coredns@sha256:0a9d8c8ddf34347eb59aad9a8784f0710de88d6d112726d11d271f9bc6daca26  # CoreDNS 1.15.0
     container_name: pp-dns-lan
     restart: unless-stopped
     command: ["-conf", "/etc/coredns/Corefile"]
@@ -18,7 +18,7 @@ services:
     mem_limit: 64m
 
   dns-ts:
-    image: coredns/coredns:latest
+    image: coredns/coredns@sha256:0a9d8c8ddf34347eb59aad9a8784f0710de88d6d112726d11d271f9bc6daca26  # CoreDNS 1.15.0
     container_name: pp-dns-ts
     restart: unless-stopped
     command: ["-conf", "/etc/coredns/Corefile"]
