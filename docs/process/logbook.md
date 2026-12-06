@@ -157,7 +157,14 @@ VPN (Tailscale), reverse proxy (Traefik), identiteit (Authentik), applicaties en
 - **Beperking:** nog niet getest vanaf een tweede, niet-geautoriseerde identiteit of via Tailscale (⏳ `VPN-04`, `SEC-02`). `AllowUsers` beperkt tot één account.
 - **Verwijzing:** `docs/operations/installation-runbook.md` §10, tests `MGT-01` en `VPN-04` (SSH-deel).
 
+### 06-12-2026 – Hostfirewall (nftables, INPUT) op alle VM's
 
+- **Doel:** de VM's enkel nog bereikbaar maken voor wat nodig is (deny by omission), te beginnen met de `INPUT`-keten.
+- **Uitgangssituatie:** `nftables` 1.1.3 geïnstalleerd maar de dienst was `disabled`; enkel Docker-tabellen (`ip nat`, `ip filter`, `ip6 nat`, `ip6 filter`) via iptables-nft; keten `DOCKER-USER` bestaat en is leeg; `FORWARD` heeft policy `DROP`.
+- **Aanpak:** eigen tabel `inet pixelpeak` met een `input`-keten (policy `drop`): loopback, `established,related`, ICMP en ICMPv6, SSH (TCP 22) enkel vanaf `10.21.2.100` (mijn beheerwerkstation, vastgesteld met `echo $SSH_CLIENT`), broadcastruis stil weggooien, de rest met beperkte logging (`nft-drop-in:`). Bewust geen `flush ruleset`, omdat dat de Docker-tabellen zou wissen. Elke VM: syntaxcontrole met `nft -c`, tijdelijk activeren met een `systemd-run`-timer van 5 minuten die de tabel weer verwijdert, testen, daarna de timer stoppen en `systemctl enable nftables`.
+- **Resultaat:** positief: SSH met sleutel vanaf het werkstation slaagt op `.181`, `.182` en `.183`. Negatief (met positieve controle via ping, `0% packet loss`): TCP 22 vanaf een andere VM is `DICHT` voor `edge01` (bron `media01`), `media01` en `game01` (bron `edge01`); het kernellog toont de geweigerde `SYN` van `10.20.27.182` naar poort 22 op `edge01`. Na een volledige herstart van `edge01` staan `nftables`, `docker` en `ssh` op `active`, is `inet pixelpeak` terug en bestaan de Docker-tabellen en `DOCKER-USER` nog.
+- **Beperkingen:** herstarttest enkel op `edge01` (⏳ `media01`, `game01`); SSH is beperkt tot één IPv4-adres (verandert het adres, dan is de Proxmox-console het noodpad); IPv6-SSH is niet getest (⏳); gepubliceerde Docker-poorten vallen niet onder `INPUT`; `DOCKER-USER` is nog leeg en komt bij de Compose-bestanden (⏳ `PRX-02`, `PRX-03`, `WEB-02`, `MAP-03`).
+- **Verwijzing:** `edge01/firewall/`, `media01/firewall/`, `game01/firewall/`, `docs/architecture/decisions/0003-nftables-als-hostfirewall.md`, runbook §13, tests `SEC-01` en `SEC-02` (gedeeltelijk, nog `BLOCKED`).
 
 
 
