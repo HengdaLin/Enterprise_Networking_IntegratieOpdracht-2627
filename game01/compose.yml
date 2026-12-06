@@ -1,0 +1,29 @@
+# game01: Minecraft Java-server (mijlpaal 6). Geen secrets in dit bestand; waarden komen uit .env (zie .env.example).
+services:
+  minecraft:
+    image: itzg/minecraft-server:latest
+    container_name: pp-minecraft
+    restart: unless-stopped
+    environment:
+      EULA: "TRUE"
+      TYPE: "VANILLA"
+      VERSION: "${MC_VERSION:-LATEST}"
+      MEMORY: "2G"
+      MAX_PLAYERS: "5"
+      VIEW_DISTANCE: "8"
+      SIMULATION_DISTANCE: "6"
+      ONLINE_MODE: "TRUE"
+      ENABLE_WHITELIST: "TRUE"
+      ENFORCE_WHITELIST: "TRUE"
+      WHITELIST: "${MC_WHITELIST:?zet MC_WHITELIST in .env}"
+      ENABLE_RCON: "FALSE"
+      MOTD: "PixelPeak playtest"
+    ports:
+      - "${GAME_LAN_IP}:25565:25565"
+      - "${GAME_TS_IP}:25565:25565"
+    volumes:
+      - mc-data:/data
+    mem_limit: 2560m
+
+volumes:
+  mc-data:
