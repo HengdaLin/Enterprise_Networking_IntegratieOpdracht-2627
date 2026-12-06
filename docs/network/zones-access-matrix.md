@@ -44,7 +44,7 @@ Een gebruiker mag meerdere goedgekeurde groepen combineren. Lidmaatschap van é�
 | Code | Enforcement point | Opmerking |
 | --- | --- | --- |
 | `TS` | Tailscale-policy (ACL, tags, groepen) | enige functionele VPN-regel: playtesters naar `game01:25565` |
-| `FW` | firewall op de VM (incl. `DOCKER-USER`-keten voor gepubliceerde Docker-poorten) | voorlopig nftables (⏳ besluit vastleggen in `docs/architecture/decisions/`) |
+| `FW` | firewall op de VM (incl. `DOCKER-USER`-keten voor gepubliceerde Docker-poorten) | nftables, besluit `docs/architecture/decisions/0003-nftables-als-hostfirewall.md`; `INPUT` actief op alle VM's (06-12-2026), `DOCKER-USER` nog leeg ⏳ |
 | `BIND` | Docker-poort enkel gebonden aan het labadres van de eigen VM | |
 | `TRF` | Traefik: host-based routing en middlewares | |
 | `AK` | Authentik: forward auth, OIDC, groepen, TOTP | primair enforcement point voor webtoegang |

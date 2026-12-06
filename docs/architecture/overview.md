@@ -106,7 +106,7 @@ Een tailnetlid is geen geauthenticeerde gebruiker: de proxy laat hem door, maar 
 | VM's vanaf ISO installeren, handmatig configureren | drie VM's, elke stap controleerbaar | cloud-init-template | ⏳ `decisions/` |
 | Traefik met file provider | backends staan op andere VM's, de Docker-provider werkt enkel lokaal | Docker-provider | ⏳ `decisions/` |
 | Authentik op `media01` | de opdracht plaatst Authentik, PostgreSQL en worker op `media01` (§5.1); of het RAM-budget (5,5 GiB) volstaat naast Jellyfin is nog niet gemeten (⏳ `PVE-01`) | aparte identiteits-VM, valt buiten de verplichte VM-indeling | ⏳ `decisions/` |
-| `nftables` op de VM's | pakket beschikbaar in Debian (⏳ controleren met `dpkg -l nftables`); `DOCKER-USER` voor Docker-poorten | `ufw` | ⏳ `decisions/` |
+| `nftables` op de VM's | pakket beschikbaar in Debian (✅ `nftables` 1.1.3, 06-12-2026); `DOCKER-USER` voor Docker-poorten | `ufw` | `decisions/0003-nftables-als-hostfirewall.md` |
 | Traefik enkel op HTTP (poort 80) | lab met `.test`-domeinen; TLS is een uitbreiding | TLS met interne CA | ⏳ `decisions/` |
 | Jellyfin via OIDC en niet via forward auth | de opdracht schrijft OIDC voor (§6.8, door de docent goedgekeurde SSO/OIDC-plugin); forward auth is hier geen alternatief | forward auth (alleen voor adminapp en kaart) | ⏳ `decisions/` |
 
