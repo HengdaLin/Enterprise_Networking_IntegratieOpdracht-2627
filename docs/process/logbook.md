@@ -40,7 +40,7 @@ Repository aangemaakt op 30-11-2026; entries van 28 en 29-11 zijn achteraf uit m
 - **Oorzaak:** `dhcpcd` schreef vroeger de `nameserver`-regel. De regel `dns-nameservers` in `/etc/network/interfaces` doet niets zonder het pakket `resolvconf`.
 - **Beslissing:** een statisch `/etc/resolv.conf` met `nameserver 10.20.0.1` in plaats van `resolvconf` installeren: één DNS-server, dus geen extra pakket nodig.
 - **Controle:** na een tweede herstart blijft de regel staan, enkel het vaste adres staat op `ens18` en `ping deb.debian.org` slaagt op alle drie de VM's.
-- **Verwijzing:** `docs/network/ip-plan.md` §4, `docs/operations/installation-runbook.md` §5.3.
+- **Verwijzing:** `docs/network/ip-plan.md` §4, `docs/operations/installation-runbook.md` §5.4.
 
 ## Laag 3: Beheer en baselinebeveiliging
 

@@ -19,7 +19,7 @@
 | Host | Interface | IP-adres | Masker | MAC-adres | Opmerking |
 | --- | --- | --- | --- | --- | --- |
 | Proxmox-host `EnterpriseNetworking` | `vmbr0` | `10.20.27.9` | `/24` (✅ `ip -br a`, 04-12-2026) | `bc:24:11:27:e0:cc` (zelfde als `ens18`, ✅ `ip -br link`) | eigen geneste Proxmox in het cluster van de docent; adres administratief aan groep 9 toegewezen (opgave student), buiten het groepsblok; ⏳ bevestigen met de docent (opdracht §5.2) |
-| gereserveerd | n.v.t. | `10.20.27.180` | `/16` | n.v.t. | vrij, binnen het groepsblok |
+| gereserveerd | n.v.t. | `10.20.27.180` | `/16` | n.v.t. | vrij, binnen het groepsblok (✅ geen antwoord op `arping`, 06-12-2026, zie §5) |
 | `edge01` (VM 100) | `ens18` | `10.20.27.181` | `/16` | `bc:24:11:21:f4:a9` | Traefik, DNS, Tailscale, filtering |
 | `media01` (VM 101) | `ens18` | `10.20.27.182` | `/16` | `bc:24:11:5a:c6:98` | Jellyfin, Authentik, PostgreSQL, adminapp, join-page |
 | `game01` (VM 102) | `ens18` | `10.20.27.183` | `/16` | `bc:24:11:f1:09:99` | Minecraft, wereldkaartbackend |
@@ -29,7 +29,7 @@ Tailscale-adressen (`100.x.y.z`) worden pas toegevoegd in `docs/access/tailscale
 
 ## 3. Docker-adressering
 
-Elke VM heeft de standaard Docker-bridge `docker0` met `172.17.0.1/16`. Die overlapt niet met `10.20.0.0/16`. Eigen Docker-netwerken (applicatie, Authentik, database op `media01`) worden gedocumenteerd bij het aanmaken van de Compose-bestanden.
+Elke VM heeft de standaard Docker-bridge `docker0` met `172.17.0.1/16` (✅ `ip -br addr show docker0` op `edge01`, `media01` en `game01`, 06-12-2026; interface `DOWN`, nog geen containers). Die overlapt niet met `10.20.0.0/16`. Eigen Docker-netwerken (applicatie, Authentik, database op `media01`) worden gedocumenteerd bij het aanmaken van de Compose-bestanden.
 
 ## 4. Bevinding: DHCP-adressen buiten het groepsblok
 
