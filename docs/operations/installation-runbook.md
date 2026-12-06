@@ -293,11 +293,12 @@ De UDP-poorten 68 en 546 zijn verdwenen. Docker opent zonder gepubliceerde conta
 | Docker actief, `hello-world` | ✅ | ✅ | ✅ |
 | `docker compose version` (v5.8.1) | ✅ | ✅ | ✅ |
 | Alleen SSH luistert na herstart | ✅ | ✅ | ✅ |
-| SSH wachtwoordlogin uit | ⏳ week 4 | ⏳ week 4 | ⏳ week 4 |
+| SSH wachtwoordlogin uit | ✅ | ✅ | ✅ |
 
 ## 13. Volgende stappen
 
 1. Proxmox: ballooning in de GUI bevestigen en de repositories regelen (enterprise-repository uit, no-subscription aan) ⏳.
-2. Tijdelijke snapshot per VM (`baseline-docker`) nemen en na afloop van tests opruimen (maximaal één snapshot per VM) ⏳.
+2. Snapshots `baseline-docker` (genomen op 06-12-2026) na afloop van de tests opruimen; maximaal één snapshot per VM ⏳.
 3. Tags `week-02` en `week-03` in Git zetten wanneer ze kloppen met de oplevermomenten ⏳.
-4. SSH-hardening uitvoeren in mijlpaal 4 (§10), met nftables en `DOCKER-USER` en de eerste negatieve tests `SEC-01`, `SEC-02` en `MGT-01`.
+4. Firewall met nftables en `DOCKER-USER` (mijlpaal 4), daarna de negatieve tests `SEC-01` en `SEC-02` ⏳.
+
