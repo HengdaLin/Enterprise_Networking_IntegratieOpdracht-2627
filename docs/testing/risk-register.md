@@ -26,6 +26,8 @@ Bron voor de eerste zes risico's: `docs/architecture/overview.md` §6 en `docs/n
 | R15 | Uitnodigingslinks en secrets belanden per ongeluk in Git of logs | middel | hoog | `.env.example` zonder waarden, `.gitignore`, logboekregel "geen secrets"; ⏳ controle vóór elke commit (`git diff --staged`) | menselijke fout | open |
 | R16 | Gedeelde Proxmox-omgeving binnen het cluster van de docent: uitval of wijziging aan de bovenliggende laag is niet onder mijn controle | laag | middel | ⏳ snapshots (`baseline-docker`) en config-back-ups in de repository (zonder secrets) | herstel hangt af van de bovenliggende host | open |
 | R17 | Proxmox-repository: enterprise-repository zonder abonnement, nachtelijke "Update package database" faalt | hoog | laag | ⏳ no-subscription-repository gebruiken en enterprise-repo uitzetten | geen automatische beveiligingsupdates tot opgelost | open |
+| R18 | Beheertoegang loopt via NetBird op mijn laptop en NAT naar de pc; de SSH-regel op de VM's laat enkel `10.21.2.100` toe. Verandert dat adres of valt NetBird weg, dan is SSH onbereikbaar; alles achter de laptop deelt hetzelfde bronadres | middel | middel | noodpad: Proxmox-console van de VM's en snapshot `baseline-docker`; ⏳ bevestigen hoe `10.21.2.100` ontstaat; NetBird wordt door de docent aangeboden en valt buiten mijn beheer en buiten het ontwerp van de opdracht (Tailscale is de VPN van het project) | adresbeperking geeft geen identiteit; de sleutel blijft de echte controle | open |
+
 
 ## 2. Resterende risico's en productieverbeteringen
 
