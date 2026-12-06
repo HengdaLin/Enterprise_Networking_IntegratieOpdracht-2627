@@ -1,0 +1,15 @@
+# Statische routes (file provider). Geen Docker-socket, geen dashboard.
+http:
+  routers:
+    jellyfin:
+      rule: "Host(`jellyfin.pixelpeak.test`)"
+      entryPoints:
+        - web
+      service: jellyfin
+  services:
+    jellyfin:
+      loadBalancer:
+        servers:
+          - url: "http://10.20.27.182:8096"
+
+          

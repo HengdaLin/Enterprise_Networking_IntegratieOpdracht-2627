@@ -28,7 +28,7 @@ de overige staan op `BLOCKED` omdat de diensten waarop ze steunen nog niet besta
 | `VPN-04` | gelaagd | playtester bereikt de proxy, maar Authentik weigert Jellyfin; SSH weigert zonder geldig account en sleutel | F07, F22 | `BLOCKED` | Tailscale, Traefik en Authentik ontbreken; SSH-deel getest (runbook §10) |
 | `DNS-01` | positief | Jellyfin, wereldkaart en Minecraft worden via Split DNS correct opgelost | F24 | `PASS` | uitgevoerd 06-12-2026, zie §4 |
 | `PRX-01` | positief | Traefik routeert Jellyfin, Authentik, admin, uitnodiging en wereldkaart correct | F04, F05, F08 | `BLOCKED` | Traefik en backends ontbreken |
-| `PRX-02` | negatief | Jellyfin-poort `8096` is niet rechtstreeks bereikbaar voor eindgebruikers | F06 | `PASS` | uitgevoerd 06-12-2026, zie §4; Tailscale-pad ⏳ |
+| `PRX-02` | negatief | Jellyfin-poort `8096` is niet rechtstreeks bereikbaar voor eindgebruikers | F06 | `PASS` | uitgevoerd 06-12-2026, zie §4 |
 | `PRX-03` | negatief | database-, uitnodigings- en kaartbackendpoorten en het Traefik-dashboard zijn niet breed bereikbaar | F09, F10, F12 | `BLOCKED` | backends, Compose-binding en firewall ontbreken |
 | `WEB-01` | positief | de uitnodigingspagina is zonder login bereikbaar vanaf de afgesproken lokale labzijde en via Tailscale | F01 | `BLOCKED` | Traefik, join-page en Tailscale ontbreken |
 | `WEB-02` | segmentatie | de uitnodigingspagina draait op `media01` en alleen `edge01` bereikt haar backendpoort | F02 | `BLOCKED` | join-page-container en firewall ontbreken |
@@ -47,7 +47,7 @@ de overige staan op `BLOCKED` omdat de diensten waarop ze steunen nog niet besta
 | `MC-01` | positief | toegelaten en gewhiteliste playtester kan de Minecraft-server joinen | F17, F18 | `BLOCKED` | lokale join bewezen (§4, overige metingen); join via Tailscale en whitelist-weigering ⏳ |
 | `MC-02` | negatief | niet-toegelaten externe gebruiker bereikt Minecraft niet via Tailscale en RCON is niet bereikbaar | F19, F20 | `PASS` | n.v.t. (zie §4) |
 
-Tellers: 28 tests, 4 `PASS`, 0 `FAIL`, 24 `BLOCKED`.
+Tellers: 28 tests, 6 `PASS`, 0 `FAIL`, 22 `BLOCKED`.
 
 ## 3. Geplande aanpak per test
 
@@ -182,7 +182,8 @@ Afbakening: dit bewijst naamresolutie, niet de bereikbaarheid van Jellyfin of de
 | Bewijs (beknopt, geredigeerd) | `nft list chain inet pixelpeak forward` toont twee regels: log (5/min) en `drop` voor `ct original` bestemming `10.20.27.182:8096` met `ip saddr != 10.20.27.181` |
 | Issue bij afwijking | n.v.t. Eerste poging (zonder `ct direction original`) blokkeerde ook `edge01`, omdat de regel de antwoordpakketten (bron: container) trof; opgelost en opnieuw getest |
 
-Afbakening: dit bewijst de weigering vanaf het labnetwerk en de toegang voor `edge01`. ⏳ Het Tailscale-pad: `Test-NetConnection 100.96.132.20 -Port 8096` vanaf een tailnet-toestel moet `False` geven (de poort is niet op het Tailscale-adres gepubliceerd en de policy kent geen grant voor `tag:media:8096`).
+Afbakening: dit bewijst de weigering vanaf het labnetwerk en de toegang voor `edge01`. Tailscale-pad: op het testtoestel (gewone tailnetgebruiker) geeft `Test-NetConnection 100.96.132.20 -Port 8096` `TcpTestSucceeded: False`; het pakket vertrekt via het Wi-Fi-interface omdat `media01` voor die identiteit niet zichtbaar is (geen grant naar `tag:media`).
+
 
 #### MC-02
 

@@ -203,7 +203,14 @@ VPN (Tailscale), reverse proxy (Traefik), identiteit (Authentik), applicaties en
 - **Bewijs:** `PRX-02` in `docs/testing/acceptance-tests.md`, runbook §18.
 - ⏳ Jellyfin-beheerder, rebootproef `media01`, Tailscale-pad van `PRX-02`.
 
+## 06-12-2026: Traefik op edge01 (mijlpaal 8, deel 2)
 
+- **Doel:** Jellyfin bereikbaar maken via een naam (`jellyfin.pixelpeak.test`) op het lab en via Tailscale, zonder dat de backendpoort breed open staat.
+- **Gedaan:** Traefik 3.8.0 op digest met file provider, zonder dashboard en zonder Docker-socket; poort 80 op het lab- en het Tailscale-adres van `edge01`; grant voor TCP 80 in de Tailscale-policy; `aliasHeadersStrategy=delete`.
+- **Fout onderweg:** over Tailscale faalde de verbinding tot de grant voor TCP 80 in de policy stond; het labpad werkte meteen.
+- **Geleerd:** de Tailscale-policy en de Compose-binding zijn twee aparte lagen: een poort die op het Tailscale-adres luistert, is pas bereikbaar als de policy het toelaat.
+- **Bewijs:** runbook §19. `PRX-01` en `PRX-03` blijven `BLOCKED` tot alle routes en backends bestaan.
+- ⏳ Authentik en forward auth; routes voor `auth`, `admin`, `join`, `map`; rebootproef `edge01`.
 
 
 

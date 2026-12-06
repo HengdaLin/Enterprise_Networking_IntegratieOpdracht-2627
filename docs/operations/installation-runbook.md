@@ -511,6 +511,8 @@ Docker-poorten lopen via DNAT en de `forward`-hook, dus de `input`-regels zien z
 
 Activeren gebeurde met de rollbacktimer (`systemd-run --on-active=300 ...`), daarna `stop nft-rollback.timer` en `enable nftables`.
 
+Tailscale-pad: op het testtoestel (gewone tailnetgebruiker, Gmail) geeft `Test-NetConnection 100.96.132.20 -Port 8096` `TcpTestSucceeded: False` en `PingSucceeded: False`. Het pakket vertrekt via het Wi-Fi-interface en niet via Tailscale: `media01` is voor die identiteit niet zichtbaar (geen grant naar `tag:media`), dus er is geen route. De poort is bovendien niet op het Tailscale-adres gepubliceerd.
+
 ### 18.3 Metingen
 
 | # | Controle | Resultaat |
@@ -526,9 +528,43 @@ Resultaat: zie `PRX-02` in `docs/testing/acceptance-tests.md`.
 
 ### 18.4 Nog te bewijzen (⏳)
 
-- ⏳ Jellyfin-beheerder aangemaakt (wachtwoord niet in Git); bibliotheek nog leeg.
+- ✅ Jellyfin-beheerder aangemaakt via SSH-tunnel (wachtwoord niet in Git); bibliotheek leeg.
+- ✅ Tailscale-pad van `PRX-02`: `media01` onzichtbaar en poort geweigerd voor een gewone tailnetgebruiker.
 - ⏳ Rebootproef van `media01`: start Jellyfin op en blijft de forward-regel actief?
 - ⏳ Jellyfin enkel via Traefik en Authentik (`PRX-01`, `VPN-01`); OIDC.
-- ⏳ Tailscale-pad van `PRX-02` (zie het testblok).
+
+## 19. Traefik op `edge01` (mijlpaal 8)
+
+### 19.1 Ontwerp
+
+- Image vastgepind op digest (`traefik@sha256:00c97349...`, versie 3.8.0).
+- File provider (`edge01/traefik/dynamic/routes.yml`): geen Docker-socket in de container, geen dashboard (`api.dashboard=false`, `api.insecure=false`).
+- Entrypoint `web` (poort 80) gepubliceerd op het labadres (`10.20.27.181`) en het Tailscale-adres (`100.99.30.35`) van `edge01`, niet op `0.0.0.0`.
+- `aliasHeadersStrategy=delete`: headers die een andere headernaam nabootsen (bv. `X_Auth_User`) worden verwijderd, als voorbereiding op de header-spoofingtests (`IAM-02`).
+- Container: `read_only`, `cap_drop: ALL` met enkel `NET_BIND_SERVICE`, `no-new-privileges`, `cpus: "0.5"`, `mem_limit: 128m`.
+- Route nu: `jellyfin.pixelpeak.test` naar `http://10.20.27.182:8096`. De overige hosts (`auth`, `admin`, `join`, `map`) volgen met hun diensten.
+- Tailscale-policy: grant `autogroup:member` naar `tag:edge` voor TCP/UDP 53 en TCP 80.
+- Poort 80 hoeft niet in `INPUT`: een gepubliceerde Docker-poort loopt via DNAT en `FORWARD`.
+
+### 19.2 Metingen (06-12-2026)
+
+| # | Controle | Resultaat |
+| --- | --- | --- |
+| 1 | `docker compose ps` op `edge01` | `pp-traefik` draait; poorten `10.20.27.181:80` en `100.99.30.35:80` |
+| 2 | opstartlog | waarschuwing over `aliasHeadersStrategy`; verdwenen na `--entrypoints.web.http.aliasHeadersStrategy=delete` |
+| 3 | werkstation (lab): `curl.exe -H "Host: jellyfin.pixelpeak.test" http://10.20.27.181/health` | `Healthy` |
+| 4 | werkstation: `curl.exe http://10.20.27.181:8080/` (dashboardpoort) | `000`: er luistert niets |
+| 5 | werkstation (Tailscale): `Test-NetConnection 100.99.30.35 -Port 80` | `True`, interface `Tailscale` |
+| 6 | `Invoke-WebRequest http://jellyfin.pixelpeak.test/health` | eerst "Unable to connect" (grant voor TCP 80 ontbrak), na het toevoegen `200 Healthy` |
+
+### 19.3 Nog te bewijzen (⏳)
+
+- ⏳ Jellyfin is nu via Traefik bereikbaar zonder Authentik (tussenstand); forward auth en OIDC volgen (`VPN-01`, `JEL-01`, `JEL-02`).
+- ⏳ Routes voor `auth`, `admin`, `join` en `map`; daarna `PRX-01` en `PRX-03`.
+- ⏳ Rebootproef van `edge01`: starten DNS en Traefik, en binden ze het Tailscale-adres na een herstart?
+- ⏳ Besluit over TLS (voorlopig HTTP; zie decision notes).
+
+
+
 
 
