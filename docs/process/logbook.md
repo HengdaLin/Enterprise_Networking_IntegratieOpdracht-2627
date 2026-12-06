@@ -140,7 +140,14 @@ VPN (Tailscale), reverse proxy (Traefik), identiteit (Authentik), applicaties en
 - **Verwijzing:** `docs/network/ip-plan.md`.
 
 
+### 06-12-2026 – IP-conflictcontrole met arping
 
+- **Doel:** bewijzen dat de adressen `10.20.27.180` t/m `.189` binnen het groepsblok niet door andere hosts gebruikt worden, vóór ik er meer diensten op zet.
+- **Aanpak:** `arping` op `ens18` vanaf `edge01` naar `.180` en `.184` t/m `.189`, en vanaf `media01` naar `.181`. Op `media01` ontbrak `arping`; pakket `iputils-arping` geïnstalleerd.
+- **Resultaat:** geen antwoord op `.180` en `.184` t/m `.189` (adressen vrij). `.182` en `.183` antwoorden met het MAC-adres van de eigen VM (verwacht). Vanaf `media01` antwoordt `.181` met één MAC-adres, dus geen dubbel gebruik.
+- **Aanvullend:** `docker0` bestaat op alle drie de VM's met `172.17.0.1/16` en staat `DOWN` (nog geen containers); dat botst niet met het labnetwerk.
+- **Beperking:** een moment-opname; geen bewijs dat een ander toestel de adressen later niet neemt. ⏳ herhalen na grote wijzigingen.
+- **Verwijzing:** `docs/network/ip-plan.md`.
 
 
 
