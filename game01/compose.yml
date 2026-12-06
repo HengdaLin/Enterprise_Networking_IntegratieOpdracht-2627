@@ -7,7 +7,7 @@ services:
     environment:
       EULA: "TRUE"
       TYPE: "VANILLA"
-      VERSION: "${MC_VERSION:-LATEST}"
+      VERSION: "${MC_VERSION:-26.3}"
       MEMORY: "2G"
       MAX_PLAYERS: "5"
       VIEW_DISTANCE: "8"
