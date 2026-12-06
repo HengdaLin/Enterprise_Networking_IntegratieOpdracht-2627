@@ -407,3 +407,58 @@ Conclusie uit 5 t/m 8: de Tailscale-policy en de hostfirewall werken onafhankeli
 - ⏳ Split DNS (mijlpaal 6) en de VPN-policy per dienst.
 - ⏳ `100.68.211.65` (laptop, gebruikersnode) toevoegen aan de `ip saddr`-regel op `tailscale0` voor de verdediging.
 
+## 16. Minecraft op `game01` (mijlpaal 6)
+
+**Status:** uitgevoerd en getest op 06-12-2026. Wat nog niet bewezen is, staat als ⏳ in §16.4.
+
+### 16.1 Configuratie
+
+Compose-bestand: `game01/compose.yml`; variabelen in `.env` op `game01` (niet in Git), voorbeeld in `.env.example`.
+
+| Instelling | Waarde |
+|---|---|
+| Image | `itzg/minecraft-server:latest` (⏳ vastpinnen op digest), `TYPE=VANILLA` |
+| Serverversie | `26.3` (vastgelegd in `.env` en als standaard in `compose.yml`) |
+| Geheugen | Java-heap `2G`, containerlimiet `2560m` (2,5 GiB) |
+| Spelers en afstand | `MAX_PLAYERS=5`, `VIEW_DISTANCE=8`, `SIMULATION_DISTANCE=6` |
+| Beveiliging | `ONLINE_MODE=TRUE`, `ENABLE_WHITELIST` en `ENFORCE_WHITELIST` aan, `ENABLE_RCON=FALSE` |
+| Poorten | `10.20.27.183:25565` (labadres) en `100.85.34.87:25565` (Tailscale), niet op `0.0.0.0` |
+| Opslag | benoemd volume `mc-data` voor de wereld |
+
+De EULA is aanvaard met `EULA=TRUE` in de Compose-file (na het lezen van https://aka.ms/MinecraftEULA).
+
+### 16.2 Uitvoering
+
+```bash
+mkdir -p ~/minecraft && cd ~/minecraft      # compose.yml en .env hier plaatsen
+docker compose config > /dev/null && echo "CONFIG OK"
+docker compose up -d
+```
+
+Het `.env` (met `MC_VERSION`, `MC_WHITELIST`, `GAME_LAN_IP`, `GAME_TS_IP`) staat enkel op `game01`. Wereldproef: `docker compose down` en `up -d` (nooit `-v`: dat wist de wereld).
+
+### 16.3 Metingen (06-12-2026)
+
+| # | Meting | Resultaat |
+|---|---|---|
+| 1 | `docker compose ps` | `healthy`; poorten gebonden aan `10.20.27.183:25565` en `100.85.34.87:25565` |
+| 2 | `sudo ss -tlnp \| grep 25565` | `docker-proxy` luistert enkel op die twee adressen |
+| 3 | logregel | `Starting minecraft server version 26.3` |
+| 4 | `server.properties` | `online-mode=true`, `white-list=true`, `enforce-whitelist=true`, `enable-rcon=false`, `max-players=5`, `view-distance=8`, `simulation-distance=6` |
+| 5 | `docker inspect` (geheugen) | `2684354560` bytes (2,5 GiB) |
+| 6 | `whitelist.json` | bevat één speler (naam hier niet vermeld) |
+| 7 | `Test-NetConnection 10.20.27.183 -Port 25565` vanaf het werkstation | `True` |
+| 8 | `Test-NetConnection` naar poort 25575 (lab en Tailscale) | `False` (RCON dicht) |
+| 9 | Minecraft Java-client 26.3 naar `10.20.27.183` | verbinding gelukt |
+| 10 | `docker compose down` en `up -d`, daarna opnieuw verbinden | wereld behouden |
+| 11 | Tailscale-groep: zonder groep geweigerd, in de groep toegestaan, na verwijderen weer geweigerd | zie `VPN-02`, `VPN-03`, `MC-02` in `docs/testing/acceptance-tests.md` |
+
+### 16.4 Nog te bewijzen (⏳)
+
+- ⏳ Join met een Minecraft-client via Tailscale (`MC-01`) en een weigering van een niet-gewhiteliste speler.
+- ⏳ Rebootproef van `game01`: bindt Docker het Tailscale-adres nog nadat `tailscaled` gestart is?
+- ⏳ Image vastpinnen op digest in plaats van `:latest`.
+- ⏳ `DOCKER-USER`-regels: poort 25565 op het labadres is nu bereikbaar voor het hele `/16`-labnetwerk (dus ook voor andere groepen). Dat is volgens de opdracht "lokaal rechtstreeks bereikbaar", maar het risico hoort in `docs/testing/risk-register.md`.
+- ⏳ Resourcemeting onder belasting (`PVE-01`).
+
+

@@ -175,3 +175,15 @@ VPN (Tailscale), reverse proxy (Traefik), identiteit (Authentik), applicaties en
 - **Bewijs:** `docs/operations/installation-runbook.md` §15.4.
 - ⏳ Rebootproef, key-expiry en negatieve test met een tweede identiteit.
 
+## 06-12-2026: Minecraft en Tailscale-groep (mijlpaal 6, deel 1)
+
+- **Doel:** een kleine, afgeschermde Minecraft-server op `game01` en een Tailscale-regel waarbij enkel een aparte groep poort 25565 bereikt.
+- **Gedaan:** Compose-bestand en `.env` aangemaakt (`.env` niet in Git), server gestart op versie 26.3 met whitelist, `online-mode`, zonder RCON en met geheugenlimiet; groep `group:minecraft` in de policy met één grant naar `tag:game` op TCP/25565; een tweede account uitgenodigd als testidentiteit op een apart testtoestel.
+- **Geleerd:** zonder groep ziet de testgebruiker `game01` niet eens; na het toevoegen verschijnt enkel `game01` als peer; na het verwijderen verdwijnt de toegang meteen. Een gewijzigd `.env` wordt pas toegepast als de container opnieuw aangemaakt wordt (`docker compose up -d`).
+- **Fout onderweg:** container eerst gestart met de placeholder in `MC_WHITELIST`; opgelost door `.env` aan te passen en opnieuw te starten. Versiepin eerst alleen in `.env`, daarna ook in de repo gezet.
+- **Bewijs:** `docs/testing/acceptance-tests.md` (`VPN-02`, `VPN-03`, `MC-02`) en `docs/operations/installation-runbook.md` §16.
+- ⏳ Join via Tailscale met whitelist-weigering, Split DNS, `DOCKER-USER`-regels.
+
+
+
+
