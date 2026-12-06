@@ -457,7 +457,7 @@ Het `.env` (met `MC_VERSION`, `MC_WHITELIST`, `GAME_LAN_IP`, `GAME_TS_IP`) staat
 
 - ⏳ Join met een Minecraft-client via Tailscale (`MC-01`) en een weigering van een niet-gewhiteliste speler.
 - ⏳ Rebootproef van `game01`: bindt Docker het Tailscale-adres nog nadat `tailscaled` gestart is?
-- ⏳ Image vastpinnen op digest in plaats van `:latest`.
+- ✅ Image vastgepind op digest (`itzg/minecraft-server@sha256:34d096de...`, "latest" op 06-12-2026) en CPU-limiet `cpus: "1.5"` van 2 vCPU gezet; `docker inspect` toont `NanoCpus=1500000000` en `Memory=2684354560`; container na herstart `healthy`.
 - ⏳ `DOCKER-USER`-regels: poort 25565 op het labadres is nu bereikbaar voor het hele `/16`-labnetwerk (dus ook voor andere groepen). Dat is volgens de opdracht "lokaal rechtstreeks bereikbaar", maar het risico hoort in `docs/testing/risk-register.md`.
 - ⏳ Resourcemeting onder belasting (`PVE-01`).
 
@@ -493,7 +493,7 @@ Resultaat: zie `DNS-01` in `docs/testing/acceptance-tests.md`.
 ### 17.4 Nog te bewijzen (⏳)
 
 - ⏳ Rebootproef van `edge01`: starten de DNS-containers en binden ze het Tailscale-adres nog na een herstart?
-- ⏳ Images vastpinnen op digest in plaats van `:latest`.
+- ✅ Images vastgepind op digest (CoreDNS 1.15.0, `sha256:0a9d8c8d...`); beide containers herstart, Tailscale-view en labview opnieuw gecontroleerd.
 - ⏳ Open beslissing F25: DNS voor `.test` binnen containers.
 
 
