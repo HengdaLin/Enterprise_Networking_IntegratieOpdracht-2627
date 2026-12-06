@@ -1,4 +1,6 @@
 // PixelPeak Studios - policy mijlpaal 6 (06-12-2026)
+// Documentatiekopie: e-mailadressen zijn vervangen door placeholders.
+// In de echte policy staan de werkelijke accounts (beheerder en testspeler).
 // Principe: standaard niets. VM-naar-VM-regels komen per dienst in latere mijlpalen.
 {
 	"tagOwners": {
@@ -9,7 +11,7 @@
 
 	// Gebruikers in deze groep mogen Minecraft bereiken. Toevoegen of verwijderen = toegang geven of intrekken.
 	"groups": {
-		"group:minecraft": ["hengdalin2002@gmail.com"],
+		"group:minecraft": ["testspeler@example.com"],
 	},
 
 	"grants": [
@@ -34,7 +36,7 @@
 	// Deze tests lopen telkens de policy opgeslagen wordt.
 	"tests": [
 		{
-			"src":    "hengdalin2002@icloud.com",
+			"src":    "beheerder@example.com",
 			"accept": ["tag:edge:22", "tag:media:22", "tag:game:22", "tag:edge:53"],
 			"deny":   ["tag:media:8096", "tag:game:25565"],
 		},
