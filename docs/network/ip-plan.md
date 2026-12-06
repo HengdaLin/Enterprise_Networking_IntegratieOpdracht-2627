@@ -58,7 +58,10 @@ Verwacht: `.182` en `.183` antwoorden met het MAC-adres van de eigen VM (zie §2
 
 | Datum | Uitvoerder | Resultaat |
 | --- | --- | --- |
-| 30-11-2026 | Hengda Lin | vanaf `edge01`: voor `10.20.27.189` 0 antwoorden (adres vrij). Uitvoer voor `.180` en `.182`–`.188` ⏳ nog toevoegen |
+| 30-11-2026 | Hengda Lin | vanaf `edge01`: voor `10.20.27.189` 0 antwoorden (adres vrij). |
+| 06-12-2026 | Hengda Lin | vanaf `edge01` (`sudo arping -c 2 -w 3 -I ens18`): `10.20.27.180` en `.184` t/m `.189` 0 antwoorden (op dat moment vrij); `.182` antwoordt met `BC:24:11:5A:C6:98` (media01), `.183` met `BC:24:11:F1:09:99` (game01). |
+| 06-12-2026 | Hengda Lin | vanaf `media01`: `10.20.27.181` antwoordt met `BC:24:11:21:F4:A9` (edge01). Geen adresconflict gezien. |
+
 
 ## 6. Architectuurafspraken
 
