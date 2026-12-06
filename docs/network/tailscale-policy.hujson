@@ -1,4 +1,5 @@
-// PixelPeak Studios - baselinepolicy mijlpaal 5 (06-12-2026)
+// PixelPeak Studios - policy mijlpaal 6 (06-12-2026)
+// E-mailadressen hieronder zijn placeholders; in de console staan de echte adressen.
 // Principe: standaard niets. VM-naar-VM-regels komen per dienst in latere mijlpalen.
 {
 	"tagOwners": {
@@ -7,16 +8,22 @@
 		"tag:game":  ["autogroup:admin"],
 	},
 
+	// Gebruikers in deze groep mogen Minecraft bereiken. Toevoegen of verwijderen = toegang geven of intrekken.
+	"groups": {
+		"group:minecraft": ["testspeler@example.com"],
+	},
+
 	"grants": [
 		// Beheer: de tailnet-beheerder mag enkel SSH (TCP 22) naar de drie VM-tags.
-		// De VM-hostfirewall (nftables) beslist daarna nog apart.
 		{"src": ["autogroup:admin"], "dst": ["tag:edge", "tag:media", "tag:game"], "ip": ["tcp:22"]},
+
+		// Minecraft: enkel de groep, enkel TCP 25565, enkel naar game01.
+		{"src": ["group:minecraft"], "dst": ["tag:game"], "ip": ["tcp:25565"]},
 	],
 
-	// Deze tests lopen telkens de policy opgeslagen wordt.
 	"tests": [
 		{
-			"src":    "hengdalin2002@icloud.com",
+			"src":    "beheerder@example.com",
 			"accept": ["tag:edge:22", "tag:media:22", "tag:game:22"],
 			"deny":   ["tag:media:8096", "tag:game:25565"],
 		},
