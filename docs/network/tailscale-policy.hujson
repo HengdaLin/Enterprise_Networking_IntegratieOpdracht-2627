@@ -1,0 +1,27 @@
+// PixelPeak Studios - baselinepolicy mijlpaal 5 (06-12-2026)
+// Principe: standaard niets. VM-naar-VM-regels komen per dienst in latere mijlpalen.
+{
+	"tagOwners": {
+		"tag:edge":  ["autogroup:admin"],
+		"tag:media": ["autogroup:admin"],
+		"tag:game":  ["autogroup:admin"],
+	},
+
+	"grants": [
+		// Beheer: de tailnet-beheerder mag enkel SSH (TCP 22) naar de drie VM-tags.
+		// De VM-hostfirewall (nftables) beslist daarna nog apart.
+		{"src": ["autogroup:admin"], "dst": ["tag:edge", "tag:media", "tag:game"], "ip": ["tcp:22"]},
+	],
+
+	// Deze tests lopen telkens de policy opgeslagen wordt.
+	"tests": [
+		{
+			"src":    "hengdalin2002@icloud.com",
+			"accept": ["tag:edge:22", "tag:media:22", "tag:game:22"],
+			"deny":   ["tag:media:8096", "tag:game:25565"],
+		},
+		{"src": "tag:edge",  "deny": ["tag:media:22", "tag:game:22", "tag:media:8096"]},
+		{"src": "tag:media", "deny": ["tag:edge:22",  "tag:game:22", "tag:game:25565"]},
+		{"src": "tag:game",  "deny": ["tag:edge:22",  "tag:media:22", "tag:media:8096"]},
+	],
+}
