@@ -22,6 +22,7 @@
 | Adresconflictcontrole (`arping`) uitgevoerd | ✅ klaar (06-12-2026, zie beperking in `ip-plan.md`) | `docs/network/ip-plan.md` §5 |
 | Proxmox-host: masker, thin provisioning, `zpool list`, ISO losgekoppeld | ✅ klaar (04/05-12-2026); ballooning in de GUI bevestigen ⏳ | `docs/architecture/resource-budget.md` |
 | SSH: wachtwoordlogin uit, negatieve test uitgevoerd | ✅ klaar (06-12-2026) | §10 |
+| Hostfirewall nftables (`INPUT`) actief op alle VM's | ✅ klaar (06-12-2026); herstarttest enkel `edge01` ⏳ | §13 |
 
 ## 2. Specificaties
 
