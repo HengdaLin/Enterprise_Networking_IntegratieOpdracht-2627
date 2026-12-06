@@ -25,7 +25,7 @@
 | `game01` (VM 102) | `ens18` | `10.20.27.183` | `/16` | `bc:24:11:f1:09:99` | Minecraft, wereldkaartbackend |
 | vrij | n.v.t. | `10.20.27.184` – `10.20.27.189` | `/16` | n.v.t. | reserve (testclients, tijdelijke tests) |
 
-Tailscale-adressen (`100.x.y.z`) worden pas toegevoegd in `docs/access/tailscale-policy.md`.
+Tailscale-adressen (`100.x.y.z`) staan in §7; de policy zelf staat in `docs/access/tailscale-policy.md`.
 
 ## 3. Docker-adressering
 
@@ -69,7 +69,7 @@ Verwacht: `.182` en `.183` antwoorden met het MAC-adres van de eigen VM (zie §2
 - `edge01` is het toegangspunt (reverse proxy en trust boundary) voor webdiensten. Het is **niet** de default gateway of NAT-router voor `media01` en `game01`.
 - Statische configuratie staat in `/etc/network/interfaces` op elke VM en wordt gecontroleerd met `ip -br addr`, `ip route` en onderlinge `ping`-tests. Op 30-11-2026: ping naar de gateway en tussen de drie VM's zonder packet loss.
 
-## Tailscale-adressen (06-12-2026)
+## 7. Tailscale-adressen (06-12-2026)
 
 | Host | Tailnetadres | Tag |
 |---|---|---|
