@@ -79,6 +79,7 @@ it-admin --(SSH met sleutel, TCP 22)--------> edge01 / media01 / game01
 | `game01` | Game | speldiensten | Minecraft Java (beperkte container), kaartservice, Tailscale-node |
 
 Zones, rollen en trust boundaries: `docs/network/zones-access-matrix.md`. Adressen: `docs/network/ip-plan.md`.
+Managementpolicy en loggingafspraken: `docs/operations/management-policy.md`.
 
 ## 3. Toegangspatronen (pad van gebruiker tot backend)
 

@@ -1,0 +1,46 @@
+# Managementpolicy en loggingafspraken
+
+**Laatst bijgewerkt:** 06-12-2026
+**Status:** mijlpaal 4. Wat hier staat is gemeten of getest; wat nog niet bewezen is, staat als ⏳.
+
+## 1. Managementpolicy
+
+| Onderwerp | Afspraak | Status |
+| --- | --- | --- |
+| Wie beheert | enkel de rol `it-admin` (account `hengda`); gewone `media-user` en `playtester` krijgen geen SSH | ✅ `AllowUsers hengda` op alle VM's |
+| Hoe | SSH met sleutel; wachtwoordlogin, root-login en X11-forwarding uit; `MaxAuthTries 3`, `LoginGraceTime 30` | ✅ getest 06-12-2026 (runbook §10) |
+| Van waar | SSH (TCP 22) enkel vanaf `10.21.2.100` (nftables, `INPUT`). Dat adres is het adres van mijn laptop op het door de docent aangeboden NetBird-netwerk (ik heb enkel een toegangstoken, geen beheer); mijn vaste pc bereikt het lab via de laptop (Windows-verbindingsdeling met NAT, ⏳ bevestigen op de laptop) | ✅ actief 06-12-2026 (runbook §13); beperking: één IPv4-adres, afhankelijk van NetBird en de laptop |
+| Rechten | `sudo` met wachtwoord (`sudo -n true` geeft *a password is required*) | ✅ getest `MGT-01` |
+| Docker | lidmaatschap van de groep `docker` geeft effectief root; enkel de beheergebruiker | ✅ vastgelegd als risico R04 |
+| Wijzigingen | vooraf snapshot (`baseline-docker`), een open sessie als vangnet, syntaxcontrole, tijdelijke activatie met rollback-timer, positieve én negatieve test, daarna vastleggen in logboek en Git | ✅ toegepast bij SSH en firewall |
+| Noodpad | Proxmox-console van de VM en snapshot `baseline-docker` | ✅ snapshots bestaan (06-12-2026) |
+| Proxmox-host | beheer als root op `10.20.27.9`; firewall staat uit; beslissing over F21b is bewust uitgesteld | ⏳ open, zie R06 en F21b |
+| Beheer via Tailscale | enkel wat de Tailscale-policy toestaat | ⏳ na mijlpaal 5 |
+| Secrets | geen secrets, tokens, uitnodigingslinks of volledige sleutelvingerafdrukken in Git of documentatie | ✅ afspraak, gecontroleerd per commit (⏳ vaste controle) |
+
+## 2. Loggingafspraken
+
+| Onderwerp | Afspraak | Status |
+| --- | --- | --- |
+| Opslag | `journald` bewaart op schijf (`/var/log/journal` bestaat); 8 MB in gebruik op `edge01` | ✅ gemeten 06-12-2026 |
+| Bewaartermijn en limiet | geen eigen `SystemMaxUse` of `MaxRetentionSec`; standaardwaarden van systemd | ⏳ eigen limiet kiezen |
+| Tijd | tijdzone `Europe/Brussels`, klok gesynchroniseerd (`timedatectl`) | ✅ (runbook §6) |
+| Toegang tot logs | als gewone gebruiker onvolledig; `sudo journalctl` of lidmaatschap van `adm` / `systemd-journal` | ✅ vastgesteld |
+| SSH | geslaagde logins (`Accepted publickey … from <ip>`) en geweigerde pogingen (`User root … not allowed because not listed in AllowUsers`, 06-12-2026 17:12:21) staan in het journal (`journalctl -u ssh`) | ✅ gezien op `edge01`; ⏳ op `media01` en `game01` |
+| Firewall | geweigerde `INPUT`-pakketten met prefix `nft-drop-in:`, maximaal 5 per minuut (`limit rate`) en broadcastruis niet gelogd | ✅ gezien in het kernellog (`journalctl -k`) |
+| Containers | Docker-containerlogs en een limiet op hun grootte | ⏳ bij de Compose-bestanden |
+| Traefik, Authentik | toegangs- en auditlogs (Authentik-events) | ⏳ mijlpalen 8 en 9 |
+| Centraal | geen centrale logging of monitoring | risico R05, aanvaard in het lab |
+
+## 3. Bewijs in de testdocumentatie
+
+- Bewijs in `docs/testing/acceptance-tests.md` is beknopt en geredigeerd: relevante regels met tijdstip en de identiteit, geen volledige logs en geen sleutelvingerafdrukken.
+- Een negatieve test noemt altijd ook de positieve controle (bijvoorbeeld ping slaagt terwijl poort 22 geweigerd wordt).
+- Verwijzingen: `MGT-01` (`PASS`), `SEC-01`, `SEC-02`, `VPN-04` (nog `BLOCKED`, gedeeltelijk voorbereid).
+
+## 4. Open punten
+
+1. Eigen limiet en bewaartermijn voor `journald` bepalen en instellen ⏳.
+2. SSH-logregels van geweigerde pogingen ook bevestigen op `media01` en `game01` ⏳.
+3. Logging per container (Docker) en voor Traefik en Authentik afspreken zodra die bestaan ⏳.
+4. Besluit over de Proxmox-firewall (F21b) en beheer via Tailscale ⏳.
