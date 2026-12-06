@@ -397,8 +397,8 @@ Conclusie uit 5 t/m 8: de Tailscale-policy en de hostfirewall werken onafhankeli
 ### 15.5 Nog te bewijzen (⏳)
 
 - ⏳ Rebootproef: komen `tailscaled` en de `tailscale0`-regel na een herstart terug op alle drie.
-- ⏳ In de console controleren dat de gelabelde nodes geen key-expiry hebben.
+- Key-expiry: in de console staat bij `edge01`, `media01` en `game01` "Expiry disabled" (06-12-2026), bewezen met screenshot.![alt text](/docs/screenshots/tailscale_machines.png)
 - ⏳ Negatieve test met een tweede identiteit (geen `autogroup:admin`) → SSH geweigerd. Dat hoort bij `VPN-04` en `SEC-02`.
 - ⏳ Split DNS (mijlpaal 6) en de VPN-policy per dienst.
-
+- ⏳ `100.68.211.65` (laptop, gebruikersnode) toevoegen aan de `ip saddr`-regel op `tailscale0` voor de verdediging.
 
