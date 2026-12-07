@@ -517,7 +517,7 @@ Afbakening: de weigering gebeurt in Authentik via de binding op de applicatie, n
 | Identiteit | geen (rechtstreekse TCP-verbinding vanaf een VM) |
 | Actie | TCP-connect (`/dev/tcp`, time-out 3 s) naar interne VM-poorten, SSH, de Proxmox-host en de positieve controle `edge01:80` |
 | Verwacht | alles DICHT behalve `edge01:80`; Proxmox idealiter DICHT |
-| Status | **`FAIL`** (deels) – issue #X |
+| Status | **`FAIL`** (deels) – issue #1 |
 
 Resultaat vanaf `game01`:
 
@@ -541,7 +541,7 @@ Resultaat vanaf `media01`:
 
 **Afbakening en restrisico.** De Proxmox-host is een door de docent aangeboden machine; §4.1 verbiedt het wijzigen van de aangeduide managementinterface of uplink. De Proxmox-firewall is bewust niet ingeschakeld (uitsluitrisico op een geneste host in het cluster van de docent). Zie R06 (webinterface), R09 (root-SSH op de host) en matrixregel F21b. ⏳ Bevestigen met de docent of `22`/`8006` vanaf het lab bedoeld is; bij een bevestiging kan deze test als `PASS` met gedocumenteerde uitzondering gelden.
 
-Bewijs: `docs/screenshots/<naam van je terminalscreenshots>.png` (geen secrets of publieke IP's zichtbaar).
+Bewijs: `docs/screenshots/Terminal_SEC-01_game01_PROXMOX_OPEN.png` en `docs/screenshots/Terminal_SEC-01_media01_PROXMOX_OPEN.png` (geen secrets of publieke IP's zichtbaar).
 
 ### SEC-02 – Staff of playtester kan geen beheerinterface bereiken
 
@@ -556,7 +556,7 @@ Bewijs: `docs/screenshots/<naam van je terminalscreenshots>.png` (geen secrets o
 
 Bewijs: `docs/screenshots/Authentik_SEC-02_PP-MEDIAUSER_NO_ADMIN.png`. Ook al bewezen: Traefik-dashboard `404` (PRX-03), adminapp geweigerd zonder IT-groep en TOTP (IAM-01), playtester SSH `False` (VPN-04).
 
-**Afbakening.** Dit slaat op beheerinterfaces van het eigen ontwerp en op de Tailscale-route. Dat de Proxmox-host vanaf het labnetwerk zelf bereikbaar is, staat bij `SEC-01` (issue #X). De wegwerpsleutel is na de test verwijderd.
+**Afbakening.** Dit slaat op beheerinterfaces van het eigen ontwerp en op de Tailscale-route. Dat de Proxmox-host vanaf het labnetwerk zelf bereikbaar is, staat bij `SEC-01` (issue #1). De wegwerpsleutel is na de test verwijderd.
 
 
 
