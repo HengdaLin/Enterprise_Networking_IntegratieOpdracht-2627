@@ -1,8 +1,8 @@
 # Acceptatietests
 
-**Laatst bijgewerkt:** 06-12-2026 
+**Laatst bijgewerkt:** 07-12-2026 
 **Status:** testmatrix opgesteld (28 verplichte tests uit de opdracht, §7). 
-Zes tests zijn uitgevoerd (`MGT-01`, `VPN-02`, `VPN-03`, `MC-02`, `DNS-01`, `PRX-02`: `PASS`)
+Acht tests zijn uitgevoerd (`MGT-01`, `VPN-02`, `VPN-03`, `MC-02`, `DNS-01`, `PRX-02`, `WEB-01`, `WEB-02`: `PASS`),
 de overige staan op `BLOCKED` omdat de diensten waarop ze steunen nog niet bestaan. Een status wordt pas `PASS` of `FAIL` met ingevulde uitvoering en bewijs.
 
 ## 1. Werkwijze
@@ -30,8 +30,8 @@ de overige staan op `BLOCKED` omdat de diensten waarop ze steunen nog niet besta
 | `PRX-01` | positief | Traefik routeert Jellyfin, Authentik, admin, uitnodiging en wereldkaart correct | F04, F05, F08 | `BLOCKED` | Traefik en backends ontbreken |
 | `PRX-02` | negatief | Jellyfin-poort `8096` is niet rechtstreeks bereikbaar voor eindgebruikers | F06 | `PASS` | uitgevoerd 06-12-2026, zie §4 |
 | `PRX-03` | negatief | database-, uitnodigings- en kaartbackendpoorten en het Traefik-dashboard zijn niet breed bereikbaar | F09, F10, F12 | `BLOCKED` | backends, Compose-binding en firewall ontbreken |
-| `WEB-01` | positief | de uitnodigingspagina is zonder login bereikbaar vanaf de afgesproken lokale labzijde en via Tailscale | F01 | `BLOCKED` | Traefik, join-page en Tailscale ontbreken |
-| `WEB-02` | segmentatie | de uitnodigingspagina draait op `media01` en alleen `edge01` bereikt haar backendpoort | F02 | `BLOCKED` | join-page-container en firewall ontbreken |
+| `WEB-01` | positief | de uitnodigingspagina is zonder login bereikbaar vanaf de afgesproken lokale labzijde en via Tailscale | F01 | `PASS` | uitgevoerd 07-12-2026, zie §4; test met een gewone tailnetgebruiker op het testlaptop ⏳ |
+| `WEB-02` | segmentatie | de uitnodigingspagina draait op `media01` en alleen `edge01` bereikt haar backendpoort | F02 | `PASS` | uitgevoerd 07-12-2026, zie §4 |
 | `JEL-01` | positief | toegelaten gebruiker meldt aan via OIDC en speelt een testbestand af | F04, F25 | `BLOCKED` | Jellyfin, Authentik en OIDC-plugin ontbreken |
 | `JEL-02` | negatief | playtester zonder mediagroep krijgt geen Jellyfin-toegang | F07 | `BLOCKED` | idem |
 | `IAM-01` | MFA | adminapp vereist IT-groep en TOTP | F08, F11, F12 | `BLOCKED` | Authentik, outpost en adminapp ontbreken |
@@ -47,7 +47,7 @@ de overige staan op `BLOCKED` omdat de diensten waarop ze steunen nog niet besta
 | `MC-01` | positief | toegelaten en gewhiteliste playtester kan de Minecraft-server joinen | F17, F18 | `BLOCKED` | lokale join bewezen (§4, overige metingen); join via Tailscale en whitelist-weigering ⏳ |
 | `MC-02` | negatief | niet-toegelaten externe gebruiker bereikt Minecraft niet via Tailscale en RCON is niet bereikbaar | F19, F20 | `PASS` | n.v.t. (zie §4) |
 
-Tellers: 28 tests, 6 `PASS`, 0 `FAIL`, 22 `BLOCKED`.
+Tellers: 28 tests, 8 `PASS`, 0 `FAIL`, 20 `BLOCKED`.
 
 ## 3. Geplande aanpak per test
 
@@ -201,6 +201,38 @@ Afbakening: dit bewijst de weigering vanaf het labnetwerk en de toegang voor `ed
 
 
 Op 07-12-2026 (±00:50 tot 00:57, Hengda Lin) is de forward auth van Traefik met Authentik getest op `map.pixelpeak.test`, met `whoami` (`pp-whoami`, alleen intern bereikbaar vanuit Traefik) als tijdelijke stand-in voor de kaartservice. Dit is voorbereidend bewijs voor `MAP-01`, `MAP-02` en `IAM-02`; de tests blijven `BLOCKED` tot de echte kaartservice op `game01` draait (⏳).
+
+#### WEB-01
+
+| Veld | Waarde |
+| --- | --- |
+| Test-ID | `WEB-01` |
+| Datum en uitvoerder | 07-12-2026, ±01:18 tot 01:20, Hengda Lin |
+| Precondities en identiteit | uitnodigingspagina (`pp-join-page`, nginx-unprivileged) draait op `media01`, poort `10.20.27.182:8081`; Traefik-route `join.pixelpeak.test` zonder middleware op `edge01`; geen login; werkstation van de beheerder, dat zowel op het lab als op Tailscale zit |
+| Concrete actie | `curl.exe http://join.pixelpeak.test/` (Split DNS); `curl.exe --resolve join.pixelpeak.test:80:10.20.27.181 …` (lab) en `--resolve join.pixelpeak.test:80:100.99.30.35 …` (Tailscale) |
+| Verwacht resultaat | pagina zichtbaar zonder login, op beide paden |
+| Werkelijk resultaat | gewone naam: `<h1>Word PixelPeak-playtester</h1>`; labpad `200`; Tailscale-pad `200` |
+| Status | `PASS` |
+| Bewijs (beknopt, geredigeerd) | `lab: 200`, `tailscale: 200`, de regel `<h1>Word PixelPeak-playtester</h1>` |
+| Issue bij afwijking | n.v.t. |
+
+Afbakening: getest met het beheerwerkstation via beide adressen. De test met een gewone tailnetgebruiker op het testlaptop volgt (⏳).
+
+#### WEB-02
+
+| Veld | Waarde |
+| --- | --- |
+| Test-ID | `WEB-02` |
+| Datum en uitvoerder | 07-12-2026, ±01:15 tot 01:20, Hengda Lin |
+| Precondities en identiteit | firewall op `media01` met `forward`-regels voor 8080 en 8081 (enkel bron `10.20.27.181`); bronnen: `edge01` (toegestaan), het beheerwerkstation en `game01` (niet toegestaan) |
+| Concrete actie | voormeting vóór de regels; `docker ps` en `ss -tlnp` op `media01`; `curl` naar `10.20.27.182:8081` vanaf het werkstation, vanaf `edge01` en vanaf `game01` |
+| Verwacht resultaat | container draait op `media01`; enkel `edge01` bereikt poort 8081 |
+| Werkelijk resultaat | vóór de regels `200` vanaf het werkstation; erna `000` (time-out) vanaf het werkstation en vanaf `game01`, `200` vanaf `edge01` |
+| Status | `PASS` |
+| Bewijs (beknopt, geredigeerd) | `pp-join-page 10.20.27.182:8081->8080/tcp`; `ss`: `10.20.27.182:8081` luistert; werkstation `000`; `game01 naar media01:8081 = 000`; `edge01` `200`; `nft list chain inet pixelpeak forward` toont 8 regels met `proto-dst` |
+| Issue bij afwijking | n.v.t. |
+
+Afbakening: dit bewijst de beperking van de uitnodigingsbackend. Poort 5432 van PostgreSQL is niet gepubliceerd (`Test-NetConnection 10.20.27.182 -Port 5432` geeft `False`); de volledige `PRX-03` blijft `BLOCKED` tot de kaartbackend (8082) en de adminapp-route bestaan (⏳).
 
 #### Tussentijds bewijs forward auth (voorbereiding op `MAP-01`, `MAP-02`, `IAM-02`)
 

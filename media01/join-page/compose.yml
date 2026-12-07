@@ -1,0 +1,20 @@
+# Uitnodigingspagina op media01: statisch, zonder login. Poort 8081 enkel op het labadres van media01;
+# de firewall (forward-keten) laat alleen edge01 (10.20.27.181) erbij (WEB-02).
+services:
+  join-page:
+    image: nginxinc/nginx-unprivileged@sha256:7377697a821c131a924a7105fafbe7414db4e9fcc77a6f08f776f33f141ec3f8  # nginx 1.28-alpine
+    container_name: pp-join-page
+    restart: unless-stopped
+    ports:
+      - "10.20.27.182:8081:8080"
+    volumes:
+      - ./index.html:/usr/share/nginx/html/index.html:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    cpus: "0.25"
+    mem_limit: 64m

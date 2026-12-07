@@ -1,5 +1,10 @@
 http:
   routers:
+    join:
+      rule: "Host(`join.pixelpeak.test`)"
+      entryPoints:
+        - web
+      service: join
     jellyfin:
       rule: "Host(`jellyfin.pixelpeak.test`)"
       entryPoints:
@@ -35,6 +40,10 @@ http:
           - X-authentik-name
           - X-authentik-uid
   services:
+    join:
+      loadBalancer:
+        servers:
+          - url: "http://10.20.27.182:8081"
     jellyfin:
       loadBalancer:
         servers:

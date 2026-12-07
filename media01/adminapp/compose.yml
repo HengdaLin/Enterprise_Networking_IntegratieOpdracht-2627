@@ -1,0 +1,25 @@
+# Adminapp (header-inspectie) op media01. Poort 8080 enkel op het labadres van media01;
+# bereikbaar voor edge01 alleen. De identiteit komt uitsluitend van Traefik forward auth.
+services:
+  adminapp:
+    image: python:3.13-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e  # Python 3.13
+    container_name: pp-adminapp
+    restart: unless-stopped
+    user: "10001:10001"
+    command: ["python", "/app/app.py"]
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      APP_TITLE: "PixelPeak admin"
+      APP_AUDIENCE: "IT-beheerders"
+      APP_SENSITIVITY: "Intern"
+    ports:
+      - "10.20.27.182:8080:8080"
+    volumes:
+      - ./app.py:/app/app.py:ro
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    cpus: "0.25"
+    mem_limit: 64m

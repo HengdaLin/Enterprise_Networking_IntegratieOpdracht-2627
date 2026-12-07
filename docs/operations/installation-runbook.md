@@ -584,7 +584,15 @@ Resultaat: zie `PRX-02` in `docs/testing/acceptance-tests.md`.
 
 **⏳ Nog niet getest:** groepen en testidentiteiten, enrollment met uitnodiging, TOTP voor IT-beheer, forward auth in Traefik, OIDC voor Jellyfin, reboot van media01.
 
+## 21. Uitnodigingspagina en adminapp op media01 (mijlpaal 9, deel 2)
 
+**Uitnodigingspagina** (`~/join-page`, bron `media01/join-page/`): `nginxinc/nginx-unprivileged` (pin op digest), statische `index.html`, alleen-lezen bestandssysteem, poort `10.20.27.182:8081`. Route `join.pixelpeak.test` in Traefik, zonder login.
+
+**Adminapp** (`~/adminapp`, bron `media01/adminapp/`): kleine Python-app die de ontvangen identiteitsheaders toont, `python:3.13-alpine` (pin op digest), poort `10.20.27.182:8080`. De Traefik-route en de koppeling met Authentik (groep `pp-it-admins`, TOTP) volgen (⏳).
+
+**Firewall:** de `forward`-keten in `media01/firewall/nftables.conf` beperkt 8080 en 8081 tot `10.20.27.181` (`edge01`), net als 8096 en 9000. Activering met rollback-timer (5 minuten) op `media01`, daarna de timer gestopt; `nftables` staat op `enabled`.
+
+**Bewijs:** `WEB-01` en `WEB-02` (`docs/testing/acceptance-tests.md`).
 
 
 
