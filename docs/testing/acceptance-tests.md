@@ -2,7 +2,7 @@
 
 **Laatst bijgewerkt:** 07-12-2026 
 **Status:** testmatrix opgesteld (28 verplichte tests uit de opdracht, §7). 
-20 tests zijn uitgevoerd (`MGT-01`, `VPN-02`, `VPN-03`, `MC-02`, `DNS-01`, `PRX-02`, `WEB-01`, `WEB-02`, `IAM-01`, `IAM-02`, `IAM-03`, `IAM-04`, `MAP-01`, `MAP-02`, `MAP-03`, `JEL-01`, `JEL-02`, `VPN-01`, `VPN-04`, `IAM-05` : `PASS`),
+21 tests zijn uitgevoerd (`MGT-01`, `VPN-02`, `VPN-03`, `MC-02`, `DNS-01`, `PRX-02`, `WEB-01`, `WEB-02`, `IAM-01`, `IAM-02`, `IAM-03`, `IAM-04`, `MAP-01`, `MAP-02`, `MAP-03`, `JEL-01`, `JEL-02`, `VPN-01`, `VPN-04`, `IAM-05`, `IAM-06` : `PASS`),
 
 de overige staan op `BLOCKED` omdat een voorwaarde nog ontbreekt (zie de kolom *Blokkade*). Een status wordt pas `PASS` of `FAIL` met ingevulde uitvoering en bewijs.
 
@@ -42,7 +42,7 @@ de overige staan op `BLOCKED` omdat een voorwaarde nog ontbreekt (zie de kolom *
 | `IAM-03` | enrollment | een geldige, tijdsgebonden uitnodiging maakt een account in `pp-pending-players` | F03 | `PASS` | n.v.t. (zie §4) |
 | `IAM-04` | negatief | een ongeldige, verlopen of hergebruikte uitnodiging wordt geweigerd | F03 | `PASS` | n.v.t. (zie §4) |
 | `IAM-05` | least privilege | een pending account krijgt geen Jellyfin-, kaart-, Minecraft- of beheerrechten | n.v.t. (aanvullende regel) | `BLOCKED` | deelbewijs: dashboard leeg, admin en kaart geweigerd (§4); Jellyfin en Minecraft volgen ⏳ |
-| `IAM-06` | lifecycle | goedkeuring en offboarding wijzigen alleen de bedoelde groeps-, VPN- en whitelistrechten | n.v.t. | `BLOCKED` | Authentik, Tailscale en whitelist ontbreken; zie `docs/access/enrollment-lifecycle.md` |
+| `IAM-06` | lifecycle | goedkeuring en offboarding wijzigen alleen de bedoelde groeps-, VPN- en whitelistrechten | n.v.t. | `PASS` | Authentik, Tailscale en whitelist ontbreken; zie `docs/access/enrollment-lifecycle.md` |
 | `MAP-01` | positief | een lid van `pp-map-viewers` kan via Traefik de gegenereerde kaart op `game01` bekijken | F14 | `PASS` | n.v.t. (zie §4); Tailscale-pad onder `VPN-01` |
 | `MAP-02` | negatief | een aangemelde gebruiker zonder `pp-map-viewers` wordt geweigerd | F16 | `PASS` | n.v.t. (zie §4) |
 | `MAP-03` | segmentatie | de kaartbackend op `game01` is niet rechtstreeks bereikbaar en vertrouwt geen aangeleverde identity-header | F13, F15 | `PASS` | n.v.t. (zie §4) |
@@ -50,7 +50,7 @@ de overige staan op `BLOCKED` omdat een voorwaarde nog ontbreekt (zie de kolom *
 | `MC-01` | positief | toegelaten en gewhiteliste playtester kan de Minecraft-server joinen | F17, F18 | `BLOCKED` | lokale join bewezen (§4, overige metingen); join via Tailscale en whitelist-weigering ⏳ |
 | `MC-02` | negatief | niet-toegelaten externe gebruiker bereikt Minecraft niet via Tailscale en RCON is niet bereikbaar | F19, F20 | `PASS` | n.v.t. (zie §4) |
 
-Tellers: 28 tests, 20 `PASS`, 0 `FAIL`, 8 `BLOCKED`.
+Tellers: 28 tests, 21 `PASS`, 0 `FAIL`, 7 `BLOCKED`.
 
 
 
@@ -351,6 +351,33 @@ Afbakening: een gebruikte uitnodiging wordt bij single use verwijderd, daarom is
 - Het Minecraft-deel bewijst enkel dat de whitelist niet is gegroeid. Het aantal `1` komt overeen met de ene bestaande speler. Er is geen echte joinpoging van `pp-newplayer` gedaan, want dat vraagt een Minecraft-profiel en Tailscale-toegang. De joinweigering wordt onder `MC-01` ⏳ getest.
 - Dat `pp-newplayer` geen Tailscale-identiteit heeft, is een ontwerpkeuze (een Authentik-account is geen tailnetaccount) en geen meting.
 - De Jellyfin-gebruikerslijst is read-only uit de SQLite-database gelezen.
+
+### IAM-06: goedkeuren en offboarden wijzigen enkel de bedoelde rechten
+
+| Veld | Waarde |
+|---|---|
+| Test-ID | `IAM-06` |
+| Datum en uitvoerder | 07-12-2026, ±22:05–22:50, Hengda Lin |
+| Precondities en identiteit | Account `pp-newplayer` zit enkel in `pp-pending-players`. In Tailscale is `group:minecraft` leeg: het testaccount (een tweede gewoon tailnetaccount) is hiervoor bewust uit de groep gehaald om een schone beginstand te krijgen (voorbereiding, geen resultaat). De Minecraft-whitelist bevat één bestaande testspeler. Uitvoering in de Authentik-adminconsole, de Tailscale-console en op `game01`. |
+| Concrete actie | **Goedkeuren:** `pp-newplayer` naar `pp-playtesters` verplaatsen; het testaccount aan `group:minecraft` toevoegen; de testnaam `Notch` (bestaande publieke naam) via `MC_WHITELIST` in `.env` toevoegen en de container opnieuw aanmaken. **Offboarden:** `pp-newplayer` terug naar `pp-pending-players`; het testaccount uit `group:minecraft` halen; `Notch` uit `.env` en uit `whitelist.json` (met `jq`) halen en de container opnieuw aanmaken. |
+| Verwacht resultaat | Na goedkeuren: enkel `pp-playtesters`, het testaccount in `group:minecraft`, whitelist +1. Geen lidmaatschap van `pp-media-users`, `pp-map-viewers` of `pp-it-admins`. Na offboarden: terug de beginstand. |
+| Werkelijk resultaat | Zie tabel hieronder. Alle drie de systemen veranderden precies zoals bedoeld en keerden terug naar de beginstand. |
+| Status | `PASS` |
+| Bewijs | `Authentik_IAM-06_BASELINE_GROUPS.png`, `Authentik_IAM-06_APPROVED_GROUPS.png`, `Authentik_IAM-06_OFFBOARDED_GROUPS.png`, `Tailscale_IAM-06_GROUP_minecraft_EMPTY.png`, `Tailscale_IAM-06_GROUP_minecraft_APPROVED.png`, `Tailscale_IAM-06_GROUP_minecraft_OFFBOARDED.png`; tellingen van `whitelist.json` in de tabel. Naam en e-mailadres geblurd. |
+| Issue bij afwijking | n.v.t. |
+
+| Fase | Authentik (`pp-newplayer`) | Tailscale `group:minecraft` | Whitelist (aantal) |
+|---|---|---|---|
+| Vóór | `pp-pending-players` | leeg | `1` |
+| Na goedkeuren | `pp-playtesters` | 1 lid (testaccount) | `2` (`Notch`) |
+| Na offboarden | `pp-pending-players` | leeg (`0`) | `1` |
+
+**Afbakening:**
+- Goedkeuren en offboarden zijn drie losse handelingen in drie systemen (Authentik, Tailscale, whitelist). Niets koppelt ze automatisch; automatisering is niet gebouwd (⏳).
+- Whitelist: er is geen RCON en geen console-pipe (bewust). Toevoegen gaat via `MC_WHITELIST` in `.env` plus herstart. De image voegt namen alleen samen met `whitelist.json`, dus verwijderen uit `.env` volstaat niet en vraagt een ingreep op het bestand. De telling `2` verscheen pas na een extra herstart. Waarom het eerst `1` bleef, is niet vastgesteld.
+- Het effect op de verbinding (het testaccount bereikt `game01:25565` wel of niet) is hier niet gemeten; dat hoort bij `MC-01` (⏳).
+- Een Authentik-account heeft geen Tailscale-identiteit; de koppeling gebeurt door de beheerder via het tweede testaccount.
+
 
 #### MAP-01
 
