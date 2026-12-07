@@ -34,7 +34,7 @@ http:
         - web
       middlewares:
         - authentik-fwd
-      service: whoami
+      service: map
     map-outpost:
       rule: "Host(`map.pixelpeak.test`) && PathPrefix(`/outpost.goauthentik.io/`)"
       entryPoints:
@@ -73,3 +73,7 @@ http:
       loadBalancer:
         servers:
           - url: "http://whoami:8080"
+    map:
+      loadBalancer:
+        servers:
+          - url: "http://10.20.27.183:8082"
