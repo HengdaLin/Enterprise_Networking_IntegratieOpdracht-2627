@@ -2,7 +2,7 @@
 
 **Laatst bijgewerkt:** 07-12-2026 
 **Status:** testmatrix opgesteld (28 verplichte tests uit de opdracht, §7). 
-19 tests zijn uitgevoerd (`MGT-01`, `VPN-02`, `VPN-03`, `MC-02`, `DNS-01`, `PRX-02`, `WEB-01`, `WEB-02`, `IAM-01`, `IAM-02`, `IAM-03`, `IAM-04`, `MAP-01`, `MAP-02`, `MAP-03`, `JEL-01`, `JEL-02`,`VPN-01`, `VPN-04` : `PASS`),
+20 tests zijn uitgevoerd (`MGT-01`, `VPN-02`, `VPN-03`, `MC-02`, `DNS-01`, `PRX-02`, `WEB-01`, `WEB-02`, `IAM-01`, `IAM-02`, `IAM-03`, `IAM-04`, `MAP-01`, `MAP-02`, `MAP-03`, `JEL-01`, `JEL-02`, `VPN-01`, `VPN-04`, `IAM-05` : `PASS`),
 
 de overige staan op `BLOCKED` omdat een voorwaarde nog ontbreekt (zie de kolom *Blokkade*). Een status wordt pas `PASS` of `FAIL` met ingevulde uitvoering en bewijs.
 
@@ -35,7 +35,7 @@ de overige staan op `BLOCKED` omdat een voorwaarde nog ontbreekt (zie de kolom *
 | `PRX-03` | negatief | database-, uitnodigings- en kaartbackendpoorten en het Traefik-dashboard zijn niet breed bereikbaar | F09, F10, F12 | `BLOCKED` | backends, Compose-binding en firewall ontbreken |
 | `WEB-01` | positief | de uitnodigingspagina is zonder login bereikbaar vanaf de afgesproken lokale labzijde en via Tailscale | F01 | `PASS` | uitgevoerd 07-12-2026, zie §4; test met een gewone tailnetgebruiker op het testlaptop ⏳ |
 | `WEB-02` | segmentatie | de uitnodigingspagina draait op `media01` en alleen `edge01` bereikt haar backendpoort | F02 | `PASS` | uitgevoerd 07-12-2026, zie §4 |
-| `JEL-01` | positief | toegelaten gebruiker meldt aan via OIDC en speelt een testbestand af | F04, F25 | `PASS` | n.v.t. (zie §4); Tailscale-pad onder `VPN-01` ⏳ |
+| `JEL-01` | positief | toegelaten gebruiker meldt aan via OIDC en speelt een testbestand af | F04, F25 | `PASS` | n.v.t. (zie §4); Tailscale-pad onder `VPN-01`  |
 | `JEL-02` | negatief | playtester zonder mediagroep krijgt geen Jellyfin-toegang | F07 | `PASS` | n.v.t. (zie §4) |
 | `IAM-01` | MFA | adminapp vereist IT-groep en TOTP | F08, F11, F12 | `PASS` | n.v.t. (zie §4) |
 | `IAM-02` | negatief | zelf aangeleverde identity-header omzeilt forward auth niet | F13 | `PASS` | n.v.t. (zie §4) |
@@ -43,16 +43,16 @@ de overige staan op `BLOCKED` omdat een voorwaarde nog ontbreekt (zie de kolom *
 | `IAM-04` | negatief | een ongeldige, verlopen of hergebruikte uitnodiging wordt geweigerd | F03 | `PASS` | n.v.t. (zie §4) |
 | `IAM-05` | least privilege | een pending account krijgt geen Jellyfin-, kaart-, Minecraft- of beheerrechten | n.v.t. (aanvullende regel) | `BLOCKED` | deelbewijs: dashboard leeg, admin en kaart geweigerd (§4); Jellyfin en Minecraft volgen ⏳ |
 | `IAM-06` | lifecycle | goedkeuring en offboarding wijzigen alleen de bedoelde groeps-, VPN- en whitelistrechten | n.v.t. | `BLOCKED` | Authentik, Tailscale en whitelist ontbreken; zie `docs/access/enrollment-lifecycle.md` |
-| `MAP-01` | `pp-mapviewer` (lid van `pp-map-viewers`), nieuwe sessie | `map.pixelpeak.test` openen en aanmelden | gegenereerde kaart zichtbaar |
-| `MAP-02` | aangemelde gebruiker zonder `pp-map-viewers` | zelfde URL openen | Authentik weigert, backend niet bereikt |
-| `MAP-03` | geen login; bronnen werkstation, `media01` en `edge01` | `curl` naar `game01:8082`; `curl` via Traefik met gespoofde `X-authentik-*`-headers | enkel `edge01` bereikt de backend; headers geven geen toegang |
+| `MAP-01` | positief | een lid van `pp-map-viewers` kan via Traefik de gegenereerde kaart op `game01` bekijken | F14 | `PASS` | n.v.t. (zie §4); Tailscale-pad onder `VPN-01` |
+| `MAP-02` | negatief | een aangemelde gebruiker zonder `pp-map-viewers` wordt geweigerd | F16 | `PASS` | n.v.t. (zie §4) |
+| `MAP-03` | segmentatie | de kaartbackend op `game01` is niet rechtstreeks bereikbaar en vertrouwt geen aangeleverde identity-header | F13, F15 | `PASS` | n.v.t. (zie §4) |
 | `FAIL-01` | uitval | nieuwe Jellyfin-login, adminapp en wereldkaart reageren veilig bij IdP/outpost-uitval; de publieke uitnodigingspagina blijft statisch bereikbaar | F01, F25 | `BLOCKED` | alle onderliggende diensten ontbreken |
 | `MC-01` | positief | toegelaten en gewhiteliste playtester kan de Minecraft-server joinen | F17, F18 | `BLOCKED` | lokale join bewezen (§4, overige metingen); join via Tailscale en whitelist-weigering ⏳ |
 | `MC-02` | negatief | niet-toegelaten externe gebruiker bereikt Minecraft niet via Tailscale en RCON is niet bereikbaar | F19, F20 | `PASS` | n.v.t. (zie §4) |
 
-Tellers: 28 tests, 19 `PASS`, 0 `FAIL`, 9 `BLOCKED`.
+Tellers: 28 tests, 20 `PASS`, 0 `FAIL`, 8 `BLOCKED`.
 
-de overige staan op `BLOCKED` omdat een voorwaarde nog ontbreekt (zie de kolom *Blokkade*). Een status wordt pas `PASS` of `FAIL` met ingevulde uitvoering en bewijs.
+
 
 
 ## 3. Geplande aanpak per test
@@ -83,9 +83,9 @@ Dit is het plan (⏳ nog niet uitgevoerd). Commando's en URL's worden bij uitvoe
 | `IAM-04` | ongeldige, verlopen en hergebruikte uitnodiging | elk van de drie proberen | alle drie geweigerd |
 | `IAM-05` | pending account | Jellyfin, kaart, Minecraft en beheer proberen | alles geweigerd |
 | `IAM-06` | testaccount | goedkeuren, daarna offboarden; groepen, Tailscale-groep en whitelist vergelijken vóór en na | enkel de bedoelde rechten veranderen |
-| `MAP-01` | positief | een lid van `pp-map-viewers` kan via Traefik de gegenereerde kaart op `game01` bekijken | F14 | `PASS` | n.v.t. (zie §4); Tailscale-pad onder `VPN-01` ⏳ |
-| `MAP-02` | negatief | een aangemelde gebruiker zonder `pp-map-viewers` wordt geweigerd | F16 | `PASS` | n.v.t. (zie §4) |
-| `MAP-03` | segmentatie | de kaartbackend op `game01` is niet rechtstreeks bereikbaar en vertrouwt geen aangeleverde identity-header | F13, F15 | `PASS` | n.v.t. (zie §4) |
+| `MAP-01` | `pp-mapviewer` (lid van `pp-map-viewers`), nieuwe sessie | `map.pixelpeak.test` openen en aanmelden | gegenereerde kaart zichtbaar |
+| `MAP-02` | aangemelde gebruiker zonder `pp-map-viewers` | zelfde URL openen | Authentik weigert, backend niet bereikt |
+| `MAP-03` | geen login; bronnen werkstation, `media01` en `edge01` | `curl` naar `game01:8082`; `curl` via Traefik met gespoofde `X-authentik-*`-headers | enkel `edge01` bereikt de backend; headers geven geen toegang |
 | `FAIL-01` | Authentik/outpost gestopt (`docker stop`) | nieuwe Jellyfin-login, adminapp, kaart en join-pagina proberen | login, admin en kaart weigeren veilig; join-pagina blijft bereikbaar |
 | `MC-01` | gewhiteliste playtester in de Minecraft-groep | joinen op Minecraft | join lukt |
 | `MC-02` | niet-toegelaten externe gebruiker; poort 25575 | joinen via Tailscale; `nc` naar RCON | beide geweigerd |
@@ -333,9 +333,24 @@ Afbakening: de goedkeuring (verplaatsen naar `pp-playtesters`, Tailscale-groep e
 
 Afbakening: een gebruikte uitnodiging wordt bij single use verwijderd, daarom is "hergebruikt" van buiten niet te onderscheiden van "onbekend". Dat is het bedoelde gedrag.
 
-#### IAM-05 (deelbewijs, status blijft `BLOCKED`)
+### IAM-05: nieuwe speler zonder goedkeuring krijgt nergens toegang
 
-Op 07-12-2026 (±18:12 tot 18:18, Hengda Lin) is met `pp-newplayer` (alleen `pp-pending-players`) getest: het applicatiedashboard is leeg en zowel `admin.pixelpeak.test` als `map.pixelpeak.test` geven "Permission denied" (`docs/screenshots/Authentik_pp-newplayer_ADMIN_DENIED.png`). Jellyfin en Minecraft (whitelist) zijn voor dit account nog niet getest (⏳, hoort bij Jellyfin-integratie en `MC-01`).
+| Veld | Waarde |
+|---|---|
+| Test-ID | `IAM-05` |
+| Datum en uitvoerder | 07-12-2026, ±21:50–21:55, Hengda Lin |
+| Precondities en identiteit | Account `pp-newplayer` is enkel lid van `pp-pending-players`. Het heeft geen lidmaatschap van `pp-media-users` of `pp-playtesters`. Test vanaf de beheer-pc via de labroute (`jellyfin.pixelpeak.test` → `10.20.27.181`). |
+| Concrete actie | 1) In een privévenster `http://jellyfin.pixelpeak.test` openen, **Sign in with SSO** kiezen en aanmelden als `pp-newplayer`. 2) Op `media01` de Jellyfin-database read-only uitlezen op de lijst met gebruikersnamen. 3) Op `game01` het aantal vermeldingen in `/data/whitelist.json` van `pp-minecraft` tellen, zonder namen of UUID's te tonen. |
+| Verwacht resultaat | Authentik weigert de aanmelding bij Jellyfin. Er ontstaat geen Jellyfin-account voor `pp-newplayer`. De Minecraft-whitelist bevat geen extra speler. |
+| Werkelijk resultaat | 1) Authentik toont "Permission denied" voor `pp-newplayer` met "Request has been denied". 2) Gebruikerslijst: `['hengda', 'pp-mediauser']`, zonder `pp-newplayer`. 3) Whitelist telt `1` vermelding, het aantal van de bestaande speler. |
+| Status | `PASS` |
+| Bewijs | `docs/screenshots/Jellyfin_pp-newplayer_PERMISSION_DENIED.png` (bijgesneden, zonder adresbalk). Uitvoer van de twee opdrachten hierboven in tekst, zonder namen of UUID's. |
+| Issue bij afwijking | n.v.t. |
+
+**Afbakening:**
+- Het Minecraft-deel bewijst enkel dat de whitelist niet is gegroeid. Het aantal `1` komt overeen met de ene bestaande speler. Er is geen echte joinpoging van `pp-newplayer` gedaan, want dat vraagt een Minecraft-profiel en Tailscale-toegang. De joinweigering wordt onder `MC-01` ⏳ getest.
+- Dat `pp-newplayer` geen Tailscale-identiteit heeft, is een ontwerpkeuze (een Authentik-account is geen tailnetaccount) en geen meting.
+- De Jellyfin-gebruikerslijst is read-only uit de SQLite-database gelezen.
 
 #### MAP-01
 
