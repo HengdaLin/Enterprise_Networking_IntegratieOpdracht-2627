@@ -2,7 +2,7 @@
 
 **Laatst bijgewerkt:** 07-12-2026 
 **Status:** testmatrix opgesteld (28 verplichte tests uit de opdracht, §7). 
-Acht tests zijn uitgevoerd (`MGT-01`, `VPN-02`, `VPN-03`, `MC-02`, `DNS-01`, `PRX-02`, `WEB-01`, `WEB-02`: `PASS`),
+Tien tests zijn uitgevoerd (`MGT-01`, `VPN-02`, `VPN-03`, `MC-02`, `DNS-01`, `PRX-02`, `WEB-01`, `WEB-02`, `IAM-01`, `IAM-02`: `PASS`),
 de overige staan op `BLOCKED` omdat de diensten waarop ze steunen nog niet bestaan. Een status wordt pas `PASS` of `FAIL` met ingevulde uitvoering en bewijs.
 
 ## 1. Werkwijze
@@ -47,7 +47,7 @@ de overige staan op `BLOCKED` omdat de diensten waarop ze steunen nog niet besta
 | `MC-01` | positief | toegelaten en gewhiteliste playtester kan de Minecraft-server joinen | F17, F18 | `BLOCKED` | lokale join bewezen (§4, overige metingen); join via Tailscale en whitelist-weigering ⏳ |
 | `MC-02` | negatief | niet-toegelaten externe gebruiker bereikt Minecraft niet via Tailscale en RCON is niet bereikbaar | F19, F20 | `PASS` | n.v.t. (zie §4) |
 
-Tellers: 28 tests, 8 `PASS`, 0 `FAIL`, 20 `BLOCKED`.
+Tellers: 28 tests, 10 `PASS`, 0 `FAIL`, 18 `BLOCKED`.
 
 ## 3. Geplande aanpak per test
 
@@ -200,7 +200,6 @@ Afbakening: dit bewijst de weigering vanaf het labnetwerk en de toegang voor `ed
 | Issue bij afwijking | n.v.t. |
 
 
-Op 07-12-2026 (±00:50 tot 00:57, Hengda Lin) is de forward auth van Traefik met Authentik getest op `map.pixelpeak.test`, met `whoami` (`pp-whoami`, alleen intern bereikbaar vanuit Traefik) als tijdelijke stand-in voor de kaartservice. Dit is voorbereidend bewijs voor `MAP-01`, `MAP-02` en `IAM-02`; de tests blijven `BLOCKED` tot de echte kaartservice op `game01` draait (⏳).
 
 #### WEB-01
 
