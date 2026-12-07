@@ -1,0 +1,43 @@
+services:
+  world-map:
+    image: nginxinc/nginx-unprivileged@sha256:7377697a821c131a924a7105fafbe7414db4e9fcc77a6f08f776f33f141ec3f8
+    container_name: pp-world-map
+    restart: unless-stopped
+    ports:
+      - "10.20.27.183:8082:8080"
+    volumes:
+      - ./site:/usr/share/nginx/html:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    cpus: "0.25"
+    mem_limit: 64m
+
+  # Eenmalige renderer: alleen starten met `--profile generate`, nooit tijdens de prestatietest.
+  map-gen:
+    image: python:3.13-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
+    profiles: ["generate"]
+    user: "${MAP_UID:-1000}:${MAP_UID:-1000}"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    cpus: "1.0"
+    mem_limit: 1g
+    volumes:
+      - mc-data:/data:ro
+      - ./generate.py:/app/generate.py:ro
+      - ./site:/out
+    command: ["python", "-I", "/app/generate.py", "/data/world", "/out"]
+
+volumes:
+  mc-data:
+    external: true
+    name: minecraft_mc-data
