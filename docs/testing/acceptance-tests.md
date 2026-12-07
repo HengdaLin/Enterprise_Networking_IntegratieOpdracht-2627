@@ -310,8 +310,7 @@ Op 07-12-2026 (±18:12 tot 18:18, Hengda Lin) is met `pp-newplayer` (alleen `pp-
 | Verwacht resultaat | de gegenereerde kaart is zichtbaar |
 | Werkelijk resultaat | de pagina "PixelPeak wereldkaart" met de hoogtekaart (625 chunks, momentopname van 07-12-2026 17:50) wordt getoond |
 | Status | `PASS` |
-| Bewijs (beknopt, geredigeerd) | `docs/screenshots/Authentik_pp-mapviewer_MAP_ALLOWED.png` en `docs/screenshots/Authentik_pp-mapviewer_MAP_IDENTITY.png` (identiteit) |
-| Issue bij afwijking | n.v.t. |
+| Bewijs (beknopt, geredigeerd) | `docs/screenshots/Authentik_pp-mapviewer_MAP_ALLOWED.png` (kaart, 19:05); identiteit in een nieuwe sessie van dezelfde gebruiker (19:18): `Authentik_pp-mapviewer_MAP_IDENTITY.png` (aanmelding als `pp-mapviewer`) en `Authentik_pp-mapviewer_MAP_DASHBOARD.png` (enkel `PixelPeak Map` beschikbaar, geen Jellyfin of beheer) |
 
 Opmerking: getest via de labroute; het Tailscale-pad komt aan bod in `VPN-01` ⏳.
 
