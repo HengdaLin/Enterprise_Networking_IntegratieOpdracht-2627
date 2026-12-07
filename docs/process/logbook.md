@@ -236,6 +236,15 @@ VPN (Tailscale), reverse proxy (Traefik), identiteit (Authentik), applicaties en
 - **Bewijs:** `WEB-01` en `WEB-02` zijn `PASS`; voorbereidend bewijs voor `MAP-01`, `MAP-02` en `IAM-02` staat in `docs/testing/acceptance-tests.md` (tussentijds bewijs, de tests blijven `BLOCKED`); runbook §20 en §21.
 - ⏳ adminapp achter Authentik (groep `pp-it-admins`, TOTP), echte kaartservice op `game01`, uitnodigingsflow, Jellyfin-OIDC, `FAIL-01`, reboots.
 
+## 07-12-2026: Jellyfin-OIDC, Tailscale-bewijs, lifecycle en Minecraft via Tailscale (mijlpaal 9, deel 3)
+
+- **Doel:** Jellyfin aan Authentik koppelen, de bestaande tests ook via Tailscale bewijzen en de lifecycle van een nieuwe speler van begin tot einde testen.
+- **Gedaan:** Jellyfin-OIDC met een fork van de SSO-plugin (K0lin 5.1.1), toegang beperkt via de binding op de Authentik-applicatie; `VPN-01` en `VPN-04` vanaf een testlaptop buiten het labnetwerk; `IAM-05` (pending account zonder Jellyfin- of Minecraft-recht); `IAM-06` (goedkeuren en offboarden over Authentik, Tailscale en whitelist); `MC-01` (join via Tailscale en weigering van een niet-gewhiteliste speler); `docs/access/enrollment-lifecycle.md` ingevuld.
+- **Fouten onderweg:** (1) `invalid_client` in Jellyfin omdat de providerconfiguratie in de plugin niet was opgeslagen; (2) `Error contacting userinfo endpoint: Forbidden` door een lege scope (`openid profile email` ingevuld); (3) bij de whitelisttest stond `.env` in een andere map dan gedacht, en haakjes uit een voorbeeld stonden letterlijk in de waarde; (4) `MC_WHITELIST` voegt namen alleen toe aan `whitelist.json` en verwijdert nooit iets, waardoor offboarden een ingreep op het bestand vraagt.
+- **Geleerd:** de Authentik-applicatiegroep is alleen een label, toegang loopt via de bindings; zonder RCON en consolepipe is de whitelist geen eenvoudig beheerobject (bewuste keuze, handwerk gedocumenteerd); een negatieve test is pas zinvol met een positieve controle (`game01` onzichtbaar buiten de groep, bereikbaar erin).
+- **Bewijs:** `docs/testing/acceptance-tests.md` (`VPN-01`, `VPN-04`, `JEL-01`, `JEL-02`, `IAM-05`, `IAM-06`, `MC-01`); 22 van 28 tests zijn `PASS`, 0 `FAIL`.
+- ⏳ `PRX-01`, `PRX-03`, `FAIL-01`, `SEC-01`, `SEC-02`, `PVE-01`, rebootproeven, README en besluitnotities, automatisering van het goedkeuren (⏳).
+
 
 
 
