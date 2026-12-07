@@ -1,5 +1,18 @@
 http:
   routers:
+    admin:
+      rule: "Host(`admin.pixelpeak.test`)"
+      entryPoints:
+        - web
+      middlewares:
+        - authentik-fwd
+      service: adminapp
+    admin-outpost:
+      rule: "Host(`admin.pixelpeak.test`) && PathPrefix(`/outpost.goauthentik.io/`)"
+      entryPoints:
+        - web
+      priority: 100
+      service: authentik
     join:
       rule: "Host(`join.pixelpeak.test`)"
       entryPoints:
@@ -40,6 +53,10 @@ http:
           - X-authentik-name
           - X-authentik-uid
   services:
+    adminapp:
+      loadBalancer:
+        servers:
+          - url: "http://10.20.27.182:8080"
     join:
       loadBalancer:
         servers:

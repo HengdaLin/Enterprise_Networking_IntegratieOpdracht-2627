@@ -34,8 +34,8 @@ de overige staan op `BLOCKED` omdat de diensten waarop ze steunen nog niet besta
 | `WEB-02` | segmentatie | de uitnodigingspagina draait op `media01` en alleen `edge01` bereikt haar backendpoort | F02 | `PASS` | uitgevoerd 07-12-2026, zie §4 |
 | `JEL-01` | positief | toegelaten gebruiker meldt aan via OIDC en speelt een testbestand af | F04, F25 | `BLOCKED` | Jellyfin, Authentik en OIDC-plugin ontbreken |
 | `JEL-02` | negatief | playtester zonder mediagroep krijgt geen Jellyfin-toegang | F07 | `BLOCKED` | idem |
-| `IAM-01` | MFA | adminapp vereist IT-groep en TOTP | F08, F11, F12 | `BLOCKED` | Authentik, outpost en adminapp ontbreken |
-| `IAM-02` | negatief | zelf aangeleverde identity-header omzeilt forward auth niet | F13 | `BLOCKED` | Traefik forward auth en adminapp ontbreken |
+| `IAM-01` | MFA | adminapp vereist IT-groep en TOTP | F08, F11, F12 | `PASS` | n.v.t. (zie §4) |
+| `IAM-02` | negatief | zelf aangeleverde identity-header omzeilt forward auth niet | F13 | `PASS` | n.v.t. (zie §4) |
 | `IAM-03` | enrollment | een geldige, tijdsgebonden uitnodiging maakt een account in `pp-pending-players` | F03 | `BLOCKED` | Authentik ontbreekt |
 | `IAM-04` | negatief | een ongeldige, verlopen of hergebruikte uitnodiging wordt geweigerd | F03 | `BLOCKED` | Authentik ontbreekt |
 | `IAM-05` | least privilege | een pending account krijgt geen Jellyfin-, kaart-, Minecraft- of beheerrechten | n.v.t. (aanvullende regel) | `BLOCKED` | Authentik en de diensten ontbreken |
@@ -234,6 +234,38 @@ Afbakening: getest met het beheerwerkstation via beide adressen. De test met een
 
 Afbakening: dit bewijst de beperking van de uitnodigingsbackend. Poort 5432 van PostgreSQL is niet gepubliceerd (`Test-NetConnection 10.20.27.182 -Port 5432` geeft `False`); de volledige `PRX-03` blijft `BLOCKED` tot de kaartbackend (8082) en de adminapp-route bestaan (⏳).
 
+#### IAM-01
+
+| Veld | Waarde |
+| --- | --- |
+| Test-ID | `IAM-01` |
+| Datum en uitvoerder | 07-12-2026, ±15:50 tot 15:56, Hengda Lin |
+| Precondities en identiteit | `admin.pixelpeak.test` via Traefik forward auth (`pp-admin-provider`, authorization flow `pp-admin-authorization` met TOTP-stage, applicatie gebonden aan `pp-it-admins`); identiteiten `pp-itadmin` (in `pp-it-admins`), `pp-playtester` en `pp-mediauser` (niet in `pp-it-admins`); privévensters |
+| Concrete actie | als `pp-itadmin` inloggen, TOTP instellen en adminapp openen; nieuwe sessie als `pp-itadmin`; `admin.pixelpeak.test` openen als `pp-playtester` en `pp-mediauser`; `pp-mapviewer` naar `map.pixelpeak.test` als controle |
+| Verwacht resultaat | beheerder moet TOTP gebruiken en komt binnen; niet-beheerders geweigerd; kaart blijft zonder TOTP bereikbaar |
+| Werkelijk resultaat | adminapp toont `pp-itadmin` en groep `pp-it-admins`; nieuwe sessie vraagt een authenticatiecode; `pp-playtester` en `pp-mediauser` krijgen "Permission denied"; `pp-mapviewer` bereikt de kaart zonder TOTP |
+| Status | `PASS` |
+| Bewijs (beknopt, geredigeerd) | `docs/screenshots/Authentik_pp-itadmin_ADMIN_ALLOWED.png`, `Authentik_pp-itadmin_TOTP_PROMPT.png`, `Authentik_pp-playtester_ADMIN_DENIED.png` (bijgesneden) |
+| Issue bij afwijking | n.v.t. |
+
+Afbakening: de TOTP-vraag bij een nieuwe sessie komt uit de standaard loginflow zodra een gebruiker een TOTP-apparaat heeft; de TOTP-stage in de autorisatieflow dwingt af dat een beheerder een apparaat moet instellen. Een IT-beheerder zonder TOTP-apparaat apart testen is niet uitgevoerd (⏳).
+
+#### IAM-02
+
+| Veld | Waarde |
+| --- | --- |
+| Test-ID | `IAM-02` |
+| Datum en uitvoerder | 07-12-2026, ±15:49, Hengda Lin |
+| Precondities en identiteit | geen login; adminapp op `media01:8080`, bereikbaar via Traefik `admin.pixelpeak.test`; backendpoort beperkt tot `edge01` (zie `WEB-02`) |
+| Concrete actie | `curl.exe` naar `admin.pixelpeak.test` (via `--resolve` naar `edge01`) met `-H "X-authentik-username: pp-itadmin"` en `-H "X-authentik-groups: pp-it-admins"`; zelfde headers rechtstreeks naar `10.20.27.182:8080` vanaf het werkstation |
+| Verwacht resultaat | geweigerd of header genegeerd; de adminapp toont geen identiteit |
+| Werkelijk resultaat | via Traefik `302` naar `auth.pixelpeak.test`; rechtstreeks naar de backend `000` (time-out) |
+| Status | `PASS` |
+| Bewijs (beknopt, geredigeerd) | `302` (zonder en met gespoofde headers), `000` (backend direct) |
+| Issue bij afwijking | n.v.t. |
+
+
+
 #### Tussentijds bewijs forward auth (voorbereiding op `MAP-01`, `MAP-02`, `IAM-02`)
 
 Op 07-12-2026 (±00:50 tot 01:00, Hengda Lin) is de forward auth van Traefik met Authentik getest op `map.pixelpeak.test`, met `whoami` (`pp-whoami`, geen gepubliceerde poort, alleen bereikbaar vanuit Traefik) als tijdelijke stand-in voor de kaartservice. De tests blijven `BLOCKED` tot de echte kaartservice op `game01` draait (⏳).
@@ -246,6 +278,24 @@ Op 07-12-2026 (±00:50 tot 01:00, Hengda Lin) is de forward auth van Traefik met
 | `pp-mediauser` (niet in `pp-map-viewers`) | zelfde URL na inloggen | Authentik toont "Permission denied", backend niet bereikt |
 
 Bewijs: `docs/screenshots/Authentik_pp-mapviewer_PERMISSION_ALLOWED.png` en `docs/screenshots/Authentik_pp-mediauser_PERMISSION_DENIED.png.png` (sessiecookie en uid geredigeerd). Het weigeren gebeurt in Authentik, vóór de backend. ⏳ Herhalen met de echte kaart en met de adminapp (`IAM-02` vraagt ook dat de adminapp geen identiteit toont).
+
+### Tussentijds bewijs adminapp achter Authentik (07-12-2026)
+
+Uitvoerder: Hengda Lin. Omgeving: pc in Tailscale (admin pc), HTTP naar `admin.pixelpeak.test` via edge01 (Traefik forwardAuth, embedded outpost, provider `pp-admin-provider`, flow `pp-admin-authorization`, applicatie gebonden aan groep `pp-it-admins`).
+
+| Controle | Verwacht | Resultaat |
+|---|---|---|
+| `curl` zonder login naar `admin.pixelpeak.test` | 302 naar `auth.pixelpeak.test` | PASS (302) |
+| `curl` met gespoofde `X-authentik-*` headers | 302, headers geven geen toegang | PASS (302) |
+| `pp-itadmin` (TOTP ingesteld en gebruikt) | adminapp toont `pp-itadmin` en groep `pp-it-admins` | PASS |
+| Nieuwe sessie `pp-itadmin` | vraagt authenticatiecode | PASS |
+| `pp-playtester` | Permission denied | PASS |
+| `pp-mediauser` | Permission denied | PASS |
+| `pp-mapviewer` naar `map.pixelpeak.test` | toegang zonder TOTP, kaart ongewijzigd | PASS |
+
+Opmerking: dit tussentijdse bewijs is samengevat in `IAM-01` en `IAM-02` hierboven. De TOTP-vraag bij een nieuwe sessie komt uit de standaard loginflow zodra een gebruiker een TOTP-apparaat heeft.
+
+Bewijs: `docs/screenshots/Authentik_pp-itadmin_ADMIN_ALLOWED.png`, `Authentik_pp-itadmin_TOTP_PROMPT.png`, `Authentik_pp-playtester_ADMIN_DENIED.png` (bijgesneden).
 
 #### Overige metingen
 
