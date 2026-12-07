@@ -2,7 +2,7 @@
 
 **Laatst bijgewerkt:** 07-12-2026 
 **Status:** testmatrix opgesteld (28 verplichte tests uit de opdracht, §7). 
-18 tests zijn uitgevoerd (`MGT-01`, `VPN-02`, `VPN-03`, `MC-02`, `DNS-01`, `PRX-02`, `WEB-01`, `WEB-02`, `IAM-01`, `IAM-02`, `IAM-03`, `IAM-04`, `MAP-01`, `MAP-02`, `MAP-03`, `JEL-01`, `JEL-02`,`VPN-01` : `PASS`),
+19 tests zijn uitgevoerd (`MGT-01`, `VPN-02`, `VPN-03`, `MC-02`, `DNS-01`, `PRX-02`, `WEB-01`, `WEB-02`, `IAM-01`, `IAM-02`, `IAM-03`, `IAM-04`, `MAP-01`, `MAP-02`, `MAP-03`, `JEL-01`, `JEL-02`,`VPN-01`, `VPN-04` : `PASS`),
 
 de overige staan op `BLOCKED` omdat een voorwaarde nog ontbreekt (zie de kolom *Blokkade*). Een status wordt pas `PASS` of `FAIL` met ingevulde uitvoering en bewijs.
 
@@ -28,7 +28,7 @@ de overige staan op `BLOCKED` omdat een voorwaarde nog ontbreekt (zie de kolom *
 | `VPN-01` | positief | media-user bereikt Jellyfin extern via Traefik over Tailscale en moet nog altijd via Authentik | F04 | `PASS` | n.v.t. (zie §4) |
 | `VPN-02` | positief | playtester bereikt de Tailscale-node van `game01` op TCP/25565 | F17 | `PASS` | n.v.t. (zie §4); join met Minecraft-client via Tailscale en whitelist onder `MC-01` ⏳ |
 | `VPN-03` | negatief | media-only gebruiker bereikt Minecraft niet | F19 | `PASS` | n.v.t. (zie §4); testidentiteit is een gewone tailnetgebruiker, aparte media-only-identiteit volgt met Authentik ⏳ |
-| `VPN-04` | gelaagd | playtester bereikt de proxy, maar Authentik weigert Jellyfin; SSH weigert zonder geldig account en sleutel | F07, F22 | `BLOCKED` | Tailscale, Traefik en Authentik ontbreken; SSH-deel getest (runbook §10) |
+| `VPN-04` | gelaagd | playtester bereikt de proxy, maar Authentik weigert Jellyfin; SSH weigert zonder geldig account en sleutel | F07, F22 | `PASS` | n.v.t. (zie §4); SSH met tweede sleutel ⏳ (zie SEC-02) |
 | `DNS-01` | positief | Jellyfin, wereldkaart en Minecraft worden via Split DNS correct opgelost | F24 | `PASS` | uitgevoerd 06-12-2026, zie §4 |
 | `PRX-01` | positief | Traefik routeert Jellyfin, Authentik, admin, uitnodiging en wereldkaart correct | F04, F05, F08 | `BLOCKED` | Traefik en backends ontbreken |
 | `PRX-02` | negatief | Jellyfin-poort `8096` is niet rechtstreeks bereikbaar voor eindgebruikers | F06 | `PASS` | uitgevoerd 06-12-2026, zie §4 |
@@ -50,7 +50,7 @@ de overige staan op `BLOCKED` omdat een voorwaarde nog ontbreekt (zie de kolom *
 | `MC-01` | positief | toegelaten en gewhiteliste playtester kan de Minecraft-server joinen | F17, F18 | `BLOCKED` | lokale join bewezen (§4, overige metingen); join via Tailscale en whitelist-weigering ⏳ |
 | `MC-02` | negatief | niet-toegelaten externe gebruiker bereikt Minecraft niet via Tailscale en RCON is niet bereikbaar | F19, F20 | `PASS` | n.v.t. (zie §4) |
 
-Tellers: 28 tests, 18 `PASS`, 0 `FAIL`, 10 `BLOCKED`.
+Tellers: 28 tests, 19 `PASS`, 0 `FAIL`, 9 `BLOCKED`.
 
 de overige staan op `BLOCKED` omdat een voorwaarde nog ontbreekt (zie de kolom *Blokkade*). Een status wordt pas `PASS` of `FAIL` met ingevulde uitvoering en bewijs.
 
@@ -126,6 +126,22 @@ Eén blok per test. Kopieer het sjabloon, vul het in na uitvoering en pas de sta
 
 Afbakening: dit bewijst de positieve kant van het beheerpad vanaf het labadres. De negatieve kant (wachtwoordlogin en root geweigerd) staat in het runbook §10; die vult later `VPN-04` en `SEC-02` aan, samen met de test via Tailscale en met een tweede identiteit (⏳).
 
+#### VPN-01
+
+| Veld | Waarde |
+| --- | --- |
+| Test-ID | `VPN-01` |
+| Datum en uitvoerder | 07-12-2026, ±21:18 tot 21:25, Hengda Lin |
+| Precondities en identiteit | gewone tailnetgebruiker (Member, geen admin) op een apart testtoestel buiten het labnetwerk (Wi-Fi), bediend via TeamViewer; Authentik-gebruiker `pp-mediauser` (lid van `pp-media-users`); Split DNS en grant `autogroup:member` naar `tag:edge` op TCP 80 actief |
+| Concrete actie | `tailscale status`, `Resolve-DnsName jellyfin.pixelpeak.test`, `Test-NetConnection` naar `100.99.30.35:80`, `10.20.27.181:80` en `100.96.132.20:8096`; daarna in een privévenster `http://jellyfin.pixelpeak.test` geopend, "Sign in with SSO" gekozen, aangemeld bij Authentik als `pp-mediauser` en `pixelpeak-test` afgespeeld |
+| Verwacht resultaat | naam lost op naar het Tailscale-adres van `edge01`; poort 80 bereikbaar via Tailscale; labadres en `media01:8096` niet bereikbaar; login loopt via Authentik; Jellyfin speelt het testbestand af |
+| Werkelijk resultaat | peers: enkel `edge01` en `game01`, `media01` onzichtbaar; `jellyfin.pixelpeak.test` geeft `100.99.30.35`; `100.99.30.35:80` `True` via interface Tailscale; `10.20.27.181:80` `False` via Wi-Fi; `100.96.132.20:8096` `False`; login via Authentik als `pp-mediauser` en afspelen met beeld en geluid |
+| Status | `PASS` |
+| Bewijs (beknopt, geredigeerd) | `docs/screenshots/Tailscale_VPN-01_PAD.png` (metingen, bijgesneden), `Jellyfin_pp-mediauser_VPN_ALLOWED.png` (afspelend bestand) en `Jellyfin_pp-mediauser_VPN_IDENTITY.png` (profiel); publiek adres, accountnaam en toestelnaam bewust geredigeerd |
+| Issue bij afwijking | n.v.t. |
+
+Afbakening: de Jellyfin-loginpagina zelf is zonder Authentik te openen, omdat de route bewust geen forward auth heeft; toegang tot de inhoud vereist een Authentik-login via de SSO-plugin (`JEL-01`, `JEL-02`). De lokale login blijft bestaan als noodtoegang (risicoregister R21). Het labpad voor deze identiteit is niet getest, want het toestel stond buiten het labnetwerk.
+
 #### VPN-02
 
 | Veld | Waarde |
@@ -157,6 +173,22 @@ Afbakening: dit bewijst het netwerkpad op TCP-niveau. Een echte join met een Min
 | Issue bij afwijking | n.v.t. |
 
 Afbakening: de testidentiteit is een gewone tailnetgebruiker (opdracht §6.4). Een aparte media-only-gebruiker in Authentik volgt later (⏳). Dit bewijst ook het intrekken: na het verwijderen uit de groep verdwijnt de toegang meteen (voorbereiding op `IAM-06`).
+
+#### VPN-04
+
+| Veld | Waarde |
+| --- | --- |
+| Test-ID | `VPN-04` |
+| Datum en uitvoerder | 07-12-2026, ±21:30 tot 21:34, Hengda Lin |
+| Precondities en identiteit | rol `playtester`: gewone tailnetgebruiker (Member, geen admin) in `group:minecraft` op een testtoestel buiten het labnetwerk; Authentik-gebruiker `pp-playtester`, geen lid van `pp-media-users`; positieve controle: `VPN-01` en `JEL-01` (een lid van de mediagroep komt wel binnen) |
+| Concrete actie | `Test-NetConnection` naar `100.99.30.35` op poort 80 en 22 en naar `100.85.34.87` op poort 22; daarna in een privévenster `http://jellyfin.pixelpeak.test` geopend, "Sign in with SSO" gekozen en aangemeld als `pp-playtester` |
+| Verwacht resultaat | proxy bereikbaar; Authentik weigert Jellyfin; SSH niet bereikbaar |
+| Werkelijk resultaat | `edge01:80` `True` via interface Tailscale; `edge01:22` en `game01:22` `False`; Authentik toont "Permission denied" voor `pp-playtester`, er is geen Jellyfin-sessie |
+| Status | `PASS` |
+| Bewijs (beknopt, geredigeerd) | `docs/screenshots/Tailscale_VPN-04_PAD.png` (metingen, adressen deels afgedekt) en `Jellyfin_pp-playtester_VPN_DENIED.png` (Authentik-weigering, bijgesneden) |
+| Issue bij afwijking | n.v.t. |
+
+Afbakening: het SSH-deel bewijst dat poort 22 voor deze identiteit niet bereikbaar is, door de Tailscale-policy (geen grant op poort 22) en de hostfirewall (`tailscale0` laat SSH enkel toe vanaf het beheeradres). De weigering van wachtwoordlogin en root-login (geen geldig account of sleutel) staat in het runbook §10 en is getest via het labadres; een echte SSH-poging met een tweede sleutel is niet uitgevoerd (⏳, ook voor `SEC-02`).
 
 #### DNS-01
 
@@ -383,21 +415,7 @@ Afbakening: getest via de labroute; het Tailscale-pad volgt onder `VPN-01` (⏳)
 
 Afbakening: de weigering gebeurt in Authentik via de binding op de applicatie, niet in Jellyfin. Het Tailscale-pad volgt onder `VPN-04` (⏳).
 
-#### VPN-01
 
-| Veld | Waarde |
-| --- | --- |
-| Test-ID | `VPN-01` |
-| Datum en uitvoerder | 07-12-2026, ±21:18 tot 21:25, Hengda Lin |
-| Precondities en identiteit | gewone tailnetgebruiker (Member, geen admin) op een apart testtoestel buiten het labnetwerk (Wi-Fi), bediend via TeamViewer; Authentik-gebruiker `pp-mediauser` (lid van `pp-media-users`); Split DNS en grant `autogroup:member` naar `tag:edge` op TCP 80 actief |
-| Concrete actie | `tailscale status`, `Resolve-DnsName jellyfin.pixelpeak.test`, `Test-NetConnection` naar `100.99.30.35:80`, `10.20.27.181:80` en `100.96.132.20:8096`; daarna in een privévenster `http://jellyfin.pixelpeak.test` geopend, "Sign in with SSO" gekozen, aangemeld bij Authentik als `pp-mediauser` en `pixelpeak-test` afgespeeld |
-| Verwacht resultaat | naam lost op naar het Tailscale-adres van `edge01`; poort 80 bereikbaar via Tailscale; labadres en `media01:8096` niet bereikbaar; login loopt via Authentik; Jellyfin speelt het testbestand af |
-| Werkelijk resultaat | peers: enkel `edge01` en `game01`, `media01` onzichtbaar; `jellyfin.pixelpeak.test` geeft `100.99.30.35`; `100.99.30.35:80` `True` via interface Tailscale; `10.20.27.181:80` `False` via Wi-Fi; `100.96.132.20:8096` `False`; login via Authentik als `pp-mediauser` en afspelen met beeld en geluid |
-| Status | `PASS` |
-| Bewijs (beknopt, geredigeerd) | `docs/screenshots/Tailscale_VPN-01_PAD.png` (metingen, bijgesneden), `Jellyfin_pp-mediauser_VPN_ALLOWED.png` (afspelend bestand) en `Jellyfin_pp-mediauser_VPN_IDENTITY.png` (profiel); publiek adres, accountnaam en toestelnaam bewust geredigeerd |
-| Issue bij afwijking | n.v.t. |
-
-Afbakening: de Jellyfin-loginpagina zelf is zonder Authentik te openen, omdat de route bewust geen forward auth heeft; toegang tot de inhoud vereist een Authentik-login via de SSO-plugin (`JEL-01`, `JEL-02`). De lokale login blijft bestaan als noodtoegang (risicoregister R21). Het labpad voor deze identiteit is niet getest, want het toestel stond buiten het labnetwerk.
 
 
 
