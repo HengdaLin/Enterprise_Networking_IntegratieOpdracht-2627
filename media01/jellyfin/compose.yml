@@ -13,6 +13,8 @@ services:
       - no-new-privileges:true
     ports:
       - "${MEDIA_LAN_IP}:8096:8096"
+    extra_hosts:
+      - "auth.pixelpeak.test:10.20.27.181"
     volumes:
       - ./config:/config
       - ./cache:/cache
