@@ -2,7 +2,7 @@
 
 **Laatst bijgewerkt:** 07-12-2026 
 **Status:** testmatrix opgesteld (28 verplichte tests uit de opdracht, §7). 
-15 tests zijn uitgevoerd (`MGT-01`, `VPN-02`, `VPN-03`, `MC-02`, `DNS-01`, `PRX-02`, `WEB-01`, `WEB-02`, `IAM-01`, `IAM-02`, `IAM-03`, `IAM-04`, `MAP-01`, `MAP-02`, `MAP-03`: `PASS`),
+17 tests zijn uitgevoerd (`MGT-01`, `VPN-02`, `VPN-03`, `MC-02`, `DNS-01`, `PRX-02`, `WEB-01`, `WEB-02`, `IAM-01`, `IAM-02`, `IAM-03`, `IAM-04`, `MAP-01`, `MAP-02`, `MAP-03`, `JEL-01`, `JEL-02` : `PASS`),
 de overige staan op `BLOCKED` omdat de diensten waarop ze steunen nog niet bestaan. Een status wordt pas `PASS` of `FAIL` met ingevulde uitvoering en bewijs.
 
 ## 1. Werkwijze
@@ -47,7 +47,7 @@ de overige staan op `BLOCKED` omdat de diensten waarop ze steunen nog niet besta
 | `MC-01` | positief | toegelaten en gewhiteliste playtester kan de Minecraft-server joinen | F17, F18 | `BLOCKED` | lokale join bewezen (§4, overige metingen); join via Tailscale en whitelist-weigering ⏳ |
 | `MC-02` | negatief | niet-toegelaten externe gebruiker bereikt Minecraft niet via Tailscale en RCON is niet bereikbaar | F19, F20 | `PASS` | n.v.t. (zie §4) |
 
-Tellers: 28 tests, 15 `PASS`, 0 `FAIL`, 13 `BLOCKED`.
+Tellers: 28 tests, 17 `PASS`, 0 `FAIL`, 11 `BLOCKED`.
 
 ## 3. Geplande aanpak per test
 
@@ -344,6 +344,32 @@ Opmerking: getest via de labroute; het Tailscale-pad komt aan bod in `VPN-01` �
 | Issue bij afwijking | n.v.t. |
 
 Opmerking: een `curl` op `game01` zelf geeft `200`; lokaal verkeer loopt niet door de `forward`-chain en dat is bedoeld. De poort is gepubliceerd op het LAN-adres van `game01` (`10.20.27.183:8082`), niet op `0.0.0.0`.
+
+### JEL-01 – Jellyfin-login via Authentik (SSO)
+
+| Veld | Inhoud |
+|---|---|
+| Datum / uitvoerder | 07-12-2026, Hengda Lin |
+| Voorwaarden | Authentik-gebruiker `pp-mediauser` in groep `pp-media-users`; Authentik-applicatie `Jellyfin` met binding op die groep; SSO-plugin (K0lin-fork 5.1.1) geconfigureerd met provider `pixelpeak`; bibliotheek `PixelPeak Media` met zelfgegenereerd testbestand. Test via `http://jellyfin.pixelpeak.test` in een nieuw privévenster. |
+| Actie | Knop "Sign in with SSO" gekozen, aangemeld bij Authentik als `pp-mediauser`, testbestand afgespeeld. |
+| Verwacht | Terugkeer in Jellyfin als `pp-mediauser`, bibliotheek zichtbaar, afspelen met beeld en geluid. |
+| Resultaat | `PASS` |
+| Bewijs | `docs/screenshots/Jellyfin_pp-mediauser_PERMISSION_ALLOWED.png` (bibliotheek met testbestand, afgespeeld). Gebruikerslijst Jellyfin na de login: `['hengda', 'pp-mediauser']`. |
+| Opmerkingen | Tijdens de inrichting faalde de login eerst met `invalid_client` (providerconfiguratie niet opgeslagen) en daarna met `userinfo endpoint: Forbidden` (scope `openid profile email` ontbrak). Beide zijn configuratiefouten die vóór de testuitvoering zijn hersteld. Tailscale-pad onder `VPN-01` ⏳. |
+| Issue bij afwijking | n.v.t. |
+
+### JEL-02 – Jellyfin weigert gebruiker zonder groep
+
+| Veld | Inhoud |
+|---|---|
+| Datum / uitvoerder | 07-12-2026, Hengda Lin |
+| Voorwaarden | Gebruiker `pp-playtester` bestaat in Authentik maar zit niet in `pp-media-users`. |
+| Actie | "Sign in with SSO" gekozen en aangemeld als `pp-playtester`. |
+| Verwacht | Authentik weigert de toegang; er ontstaat geen Jellyfin-sessie en geen Jellyfin-account. |
+| Resultaat | `PASS` |
+| Bewijs | `docs/screenshots/Jellyfin_pp-playtester_PERMISSION_DENIED.png` (Authentik "Permission denied"). Gebruikerslijst Jellyfin daarna: `['hengda', 'pp-mediauser']` (geen `pp-playtester`). |
+| Issue bij afwijking | n.v.t. |
+
 
 
 
