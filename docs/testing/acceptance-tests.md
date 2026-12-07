@@ -199,6 +199,22 @@ Afbakening: dit bewijst de weigering vanaf het labnetwerk en de toegang voor `ed
 | Bewijs (beknopt, geredigeerd) | `100.85.34.87  25565  False` (buiten de groep), `100.85.34.87  25575  False`, `10.20.27.183  25575  False`; positieve controle: `25565  True` in de groep en lokaal |
 | Issue bij afwijking | n.v.t. |
 
+
+Op 07-12-2026 (±00:50 tot 00:57, Hengda Lin) is de forward auth van Traefik met Authentik getest op `map.pixelpeak.test`, met `whoami` (`pp-whoami`, alleen intern bereikbaar vanuit Traefik) als tijdelijke stand-in voor de kaartservice. Dit is voorbereidend bewijs voor `MAP-01`, `MAP-02` en `IAM-02`; de tests blijven `BLOCKED` tot de echte kaartservice op `game01` draait (⏳).
+
+#### Tussentijds bewijs forward auth (voorbereiding op `MAP-01`, `MAP-02`, `IAM-02`)
+
+Op 07-12-2026 (±00:50 tot 01:00, Hengda Lin) is de forward auth van Traefik met Authentik getest op `map.pixelpeak.test`, met `whoami` (`pp-whoami`, geen gepubliceerde poort, alleen bereikbaar vanuit Traefik) als tijdelijke stand-in voor de kaartservice. De tests blijven `BLOCKED` tot de echte kaartservice op `game01` draait (⏳).
+
+| Identiteit | Actie | Resultaat |
+| --- | --- | --- |
+| geen login | `curl.exe http://map.pixelpeak.test/` | `302` naar `auth.pixelpeak.test/application/o/authorize/…`, geen backendinhoud |
+| geen login, met eigen headers | zelfde `curl.exe` met `-H "X-Authentik-Username: pp-itadmin"` en `-H "X-Authentik-Groups: pp-it-admins"` | zelfde `302`: aangeleverde identiteitsheaders geven geen toegang |
+| `pp-mapviewer` (lid van `pp-map-viewers`) | `http://map.pixelpeak.test/` in de browser na inloggen | backend bereikt; `X-Authentik-Username: pp-mapviewer` en `X-Authentik-Groups: pp-map-viewers` komen door |
+| `pp-mediauser` (niet in `pp-map-viewers`) | zelfde URL na inloggen | Authentik toont "Permission denied", backend niet bereikt |
+
+Bewijs: `docs/screenshots/Authentik_pp-mapviewer_PERMISSION_ALLOWED.png` en `docs/screenshots/Authentik_pp-mediauser_PERMISSION_DENIED.png.png` (sessiecookie en uid geredigeerd). Het weigeren gebeurt in Authentik, vóór de backend. ⏳ Herhalen met de echte kaart en met de adminapp (`IAM-02` vraagt ook dat de adminapp geen identiteit toont).
+
 #### Overige metingen
 
 De statische hostmeting voor `PVE-01` (04-12-2026, `docs/architecture/resource-budget.md` §5) is nog geen test onder belasting; `PVE-01` blijft `BLOCKED`.

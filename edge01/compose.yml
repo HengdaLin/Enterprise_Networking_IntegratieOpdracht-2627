@@ -1,4 +1,4 @@
-# edge01: interne DNS (twee views van pixelpeak.test) en Traefik (reverse proxy).
+# edge01: interne DNS (twee views van pixelpeak.test), Traefik (reverse proxy) en een testbackend voor de forward auth.
 services:
   dns-lan:
     image: coredns/coredns@sha256:0a9d8c8ddf34347eb59aad9a8784f0710de88d6d112726d11d271f9bc6daca26  # CoreDNS 1.15.0
@@ -64,4 +64,15 @@ services:
     cpus: "0.5"
     mem_limit: 128m
 
-  
+  whoami:
+    image: traefik/whoami@sha256:200689790a0a0ea48ca45992e0450bc26ccab5307375b41c84dfc4f2475937ab  # v1.11.0
+    container_name: pp-whoami
+    restart: unless-stopped
+    command: ["--port=8080"]
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    cpus: "0.25"
+    mem_limit: 32m
