@@ -2,7 +2,7 @@
 
 **Laatst bijgewerkt:** 07-12-2026 
 **Status:** testmatrix opgesteld (28 verplichte tests uit de opdracht, §7). 
-12 tests zijn uitgevoerd (`MGT-01`, `VPN-02`, `VPN-03`, `MC-02`, `DNS-01`, `PRX-02`, `WEB-01`, `WEB-02`, `IAM-01`, `IAM-02`, `IAM-01`, `IAM-02`, `IAM-03`, `IAM-04`: `PASS`),
+15 tests zijn uitgevoerd (`MGT-01`, `VPN-02`, `VPN-03`, `MC-02`, `DNS-01`, `PRX-02`, `WEB-01`, `WEB-02`, `IAM-01`, `IAM-02`, `IAM-03`, `IAM-04`, `MAP-01`, `MAP-02`, `MAP-03`: `PASS`),
 de overige staan op `BLOCKED` omdat de diensten waarop ze steunen nog niet bestaan. Een status wordt pas `PASS` of `FAIL` met ingevulde uitvoering en bewijs.
 
 ## 1. Werkwijze
@@ -47,7 +47,7 @@ de overige staan op `BLOCKED` omdat de diensten waarop ze steunen nog niet besta
 | `MC-01` | positief | toegelaten en gewhiteliste playtester kan de Minecraft-server joinen | F17, F18 | `BLOCKED` | lokale join bewezen (§4, overige metingen); join via Tailscale en whitelist-weigering ⏳ |
 | `MC-02` | negatief | niet-toegelaten externe gebruiker bereikt Minecraft niet via Tailscale en RCON is niet bereikbaar | F19, F20 | `PASS` | n.v.t. (zie §4) |
 
-Tellers: 28 tests, 10 `PASS`, 0 `FAIL`, 18 `BLOCKED`.
+Tellers: 28 tests, 15 `PASS`, 0 `FAIL`, 13 `BLOCKED`.
 
 ## 3. Geplande aanpak per test
 
@@ -298,6 +298,53 @@ Afbakening: een gebruikte uitnodiging wordt bij single use verwijderd, daarom is
 #### IAM-05 (deelbewijs, status blijft `BLOCKED`)
 
 Op 07-12-2026 (±18:12 tot 18:18, Hengda Lin) is met `pp-newplayer` (alleen `pp-pending-players`) getest: het applicatiedashboard is leeg en zowel `admin.pixelpeak.test` als `map.pixelpeak.test` geven "Permission denied" (`docs/screenshots/Authentik_pp-newplayer_ADMIN_DENIED.png`). Jellyfin en Minecraft (whitelist) zijn voor dit account nog niet getest (⏳, hoort bij Jellyfin-integratie en `MC-01`).
+
+#### MAP-01
+
+| Veld | Waarde |
+| --- | --- |
+| Test-ID | `MAP-01` |
+| Datum en uitvoerder | 07-12-2026, ±19:05, Hengda Lin |
+| Precondities en identiteit | `pp-mapviewer`, lid van `pp-map-viewers`, nieuwe sessie via de labroute; kaartservice `pp-world-map` op `game01:8082`; router `map` met middleware `authentik-fwd` |
+| Concrete actie | `http://map.pixelpeak.test` openen en aanmelden |
+| Verwacht resultaat | de gegenereerde kaart is zichtbaar |
+| Werkelijk resultaat | de pagina "PixelPeak wereldkaart" met de hoogtekaart (625 chunks, momentopname van 07-12-2026 17:50) wordt getoond |
+| Status | `PASS` |
+| Bewijs (beknopt, geredigeerd) | `docs/screenshots/Authentik_pp-mapviewer_MAP_ALLOWED.png` en `docs/screenshots/Authentik_pp-mapviewer_MAP_IDENTITY.png` (identiteit) |
+| Issue bij afwijking | n.v.t. |
+
+Opmerking: getest via de labroute; het Tailscale-pad komt aan bod in `VPN-01` ⏳.
+
+#### MAP-02
+
+| Veld | Waarde |
+| --- | --- |
+| Test-ID | `MAP-02` |
+| Datum en uitvoerder | 07-12-2026, ±19:07, Hengda Lin |
+| Precondities en identiteit | `pp-mediauser`, aangemeld, geen lid van `pp-map-viewers` |
+| Concrete actie | `http://map.pixelpeak.test` openen |
+| Verwacht resultaat | toegang geweigerd door Authentik |
+| Werkelijk resultaat | Authentik toont "Permission denied" met gebruiker `pp-mediauser`; de kaartservice wordt niet bereikt |
+| Status | `PASS` |
+| Bewijs (beknopt, geredigeerd) | `docs/screenshots/Authentik_pp-mediauser_MAP_DENIED.png` (adresbalk afgesneden) |
+| Issue bij afwijking | n.v.t. |
+
+#### MAP-03
+
+| Veld | Waarde |
+| --- | --- |
+| Test-ID | `MAP-03` |
+| Datum en uitvoerder | 07-12-2026, ±19:00, Hengda Lin |
+| Precondities en identiteit | geen login; `game01` nftables met `forward`-chain voor poort 8082 (enkel bron `edge01`); route `map` op `edge01` |
+| Concrete actie | (a) `curl` naar `10.20.27.183:8082` vanaf werkstation en `media01`; (b) dezelfde `curl` vanaf `edge01`; (c) `curl.exe` naar `map.pixelpeak.test` (via `--resolve` naar `edge01`) met `-H "X-authentik-username: pp-itadmin"` en `-H "X-authentik-groups: pp-map-viewers"` |
+| Verwacht resultaat | (a) niet bereikbaar, (b) bereikbaar, (c) geen toegang, header wordt niet vertrouwd |
+| Werkelijk resultaat | (a) `000` (time-out) vanaf werkstation en vanaf `media01`; (b) `200` vanaf `edge01`; (c) `302` naar Authentik, zowel zonder als met gespoofde headers |
+| Status | `PASS` |
+| Bewijs (beknopt, geredigeerd) | `journalctl -k` op `game01`: regels `nft-drop-fwd:` met bron `10.20.27.182` en `10.21.2.100` (bestemming na DNAT: container `172.19.0.2:8080`); `nft list chain inet pixelpeak forward` toont de twee 8082-regels |
+| Issue bij afwijking | n.v.t. |
+
+Opmerking: een `curl` op `game01` zelf geeft `200`; lokaal verkeer loopt niet door de `forward`-chain en dat is bedoeld. De poort is gepubliceerd op het LAN-adres van `game01` (`10.20.27.183:8082`), niet op `0.0.0.0`.
+
 
 
 
