@@ -218,7 +218,23 @@ VPN (Tailscale), reverse proxy (Traefik), identiteit (Authentik), applicaties en
 - Eerste setup via SSH-tunnel, met de firewall al actief. De setup-flow gaf op het einde een avatar-fout (cosmetisch, gebruiker is aangemaakt).
 - Volgende stap: groepen, testidentiteiten, forward auth, OIDC voor Jellyfin.
 
+## 07-12-2026: Authentik op media01 (mijlpaal 9, deel 1)
 
+- **Doel:** een centrale identiteitsprovider op `media01`, enkel bereikbaar via Traefik.
+- **Gedaan:** Authentik 2026.11.0 (server, worker, PostgreSQL) met CPU- en geheugenlimieten en zonder Docker-socket; poort 9000 in de `forward`-keten beperkt tot `edge01`; route `auth.pixelpeak.test` in Traefik; eerste setup via een SSH-tunnel terwijl de firewall al actief was; vijf groepen (`pp-pending-players`, `pp-playtesters`, `pp-map-viewers`, `pp-media-users`, `pp-it-admins`) en vijf testidentiteiten aangemaakt.
+- **Fouten onderweg:** (1) de eerste start gaf een tijdlang 503 door databasemigraties; wachten loste het op; (2) de setup-flow eindigde met "Something went wrong" door een avatar-fout (`AttributeError` in de avatarstap), terwijl `akadmin` wel was aangemaakt en inloggen werkte; (3) de wizard voor een nieuwe applicatie liet een lege provider achter na de eerste mislukte poging; de wees is verwijderd.
+- **Geleerd:** de firewall moet actief zijn vóór de eerste start, omdat de eerste bezoeker van de setup-flow `akadmin` instelt; een foutpagina in een flow zegt niet altijd dat de actie mislukt is, de logs zeggen het.
+- **Bewijs:** runbook §20; `curl.exe http://auth.pixelpeak.test/-/health/live/` geeft `200` zonder tunnel; een gewone gebruiker ziet geen beheerknop.
+- ⏳ TOTP voor IT-beheer, uitnodigingsflow, Jellyfin-OIDC, rebootproef `media01`.
+
+## 07-12-2026: Forward auth, uitnodigingspagina en adminapp (mijlpaal 9, deel 2)
+
+- **Doel:** Traefik laat een route pas door na een Authentik-beslissing, en de publieke uitnodigingspagina blijft zonder login bereikbaar.
+- **Gedaan:** proxyprovider (forward auth, single application) en applicatie `PixelPeak Map` met groepsbinding `pp-map-viewers`, gekoppeld aan de ingebouwde outpost; `forwardAuth`-middleware en route voor `map.pixelpeak.test` met `whoami` als tijdelijke stand-in; uitnodigingspagina (nginx-unprivileged, poort 8081) en adminapp (Python, poort 8080) op `media01`, beide op digest en met resource-limieten; `forward`-regels voor 8080 en 8081 enkel vanaf `edge01`, geactiveerd met rollback-timer.
+- **Fouten onderweg:** (1) de compose-bestanden bevatten nog een placeholder voor het digest en Docker weigerde ze; het digest is automatisch ingevuld; (2) de eerste bedoeling om de timer later te stoppen is dit keer wel in de sessie op de juiste VM uitgevoerd.
+- **Geleerd:** een negatieve test heeft een voormeting nodig (`200` vóór, `000` na); het weigeren van een gebruiker zonder groep gebeurt in Authentik zelf, vóór de backend; een zelf meegestuurde `X-Authentik-*`-header geeft geen toegang (`302` naar Authentik).
+- **Bewijs:** `WEB-01` en `WEB-02` zijn `PASS`; voorbereidend bewijs voor `MAP-01`, `MAP-02` en `IAM-02` staat in `docs/testing/acceptance-tests.md` (tussentijds bewijs, de tests blijven `BLOCKED`); runbook §20 en §21.
+- ⏳ adminapp achter Authentik (groep `pp-it-admins`, TOTP), echte kaartservice op `game01`, uitnodigingsflow, Jellyfin-OIDC, `FAIL-01`, reboots.
 
 
 
