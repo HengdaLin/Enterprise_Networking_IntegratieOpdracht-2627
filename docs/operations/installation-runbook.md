@@ -531,7 +531,49 @@ Resultaat: zie `PRX-02` in `docs/testing/acceptance-tests.md`.
 - ✅ Jellyfin-beheerder aangemaakt via SSH-tunnel (wachtwoord niet in Git); bibliotheek leeg.
 - ✅ Tailscale-pad van `PRX-02`: `media01` onzichtbaar en poort geweigerd voor een gewone tailnetgebruiker.
 - ⏳ Rebootproef van `media01`: start Jellyfin op en blijft de forward-regel actief?
-- ⏳ Jellyfin enkel via Traefik en Authentik (`PRX-01`, `VPN-01`); OIDC.
+- ✅ OIDC via Authentik (§18.5); `JEL-01` en `JEL-02` geslaagd op 07-12-2026.
+- ⏳ Jellyfin via Tailscale en Traefik (`VPN-01`, `VPN-04`); alle routes samen (`PRX-01`).
+- ⏳ Lokale wachtwoordlogin voor niet-beheerders beperken (zie risicoregister R21).
+
+### 18.5 OIDC met Authentik (JEL-01, JEL-02)
+
+**Keuze.** Jellyfin heeft geen ingebouwde OIDC. Het originele project (`9p4/jellyfin-plugin-sso`) is op 12-05-2026 gearchiveerd; de enige bruikbare kandidaat voor Jellyfin 12.4 is de fork van K0lin (versie 5.1.1, `targetAbi 12.0.0.0`). De README noemt het project alpha, alleen voor de webinterface en Quick Connect, en zonder logout-callback. Dit risico staat in het risicoregister (R19). Installatie: repository van de fork toegevoegd in Dashboard → Plugins → Repositories, plugin gevonden met het filter *Available* en geïnstalleerd, daarna `docker restart pp-jellyfin`.
+
+**Authentik.**
+
+- OAuth2/OIDC-provider voor Jellyfin, client type *Confidential*, grant types alleen *Authorization Code* en *Refresh token*, redirect-URI (strict): `http://jellyfin.pixelpeak.test/sso/OID/redirect/pixelpeak`, scopes `openid`, `profile`, `email`, signing key: het zelfondertekende certificaat van Authentik.
+- Applicatie `Jellyfin` met Launch URL `http://jellyfin.pixelpeak.test/sso/OID/start/pixelpeak`. De toegang wordt geregeld in het tabblad **Policy / Group / User Bindings** met één binding op de groep `pp-media-users`. Het veld *Group* van de applicatie is alleen een label op het dashboard en regelt geen toegang.
+
+**Jellyfin (plugin-instellingen; Client ID en secret staan niet in Git).**
+
+| Instelling | Waarde |
+| --- | --- |
+| Provider | `pixelpeak` |
+| Endpoint | `http://auth.pixelpeak.test/application/o/jellyfin/` |
+| Roles | `pp-media-users` |
+| Role claim | `groups` |
+| Admin roles | leeg |
+| Enable authorization by plugin | aan |
+| Enable all folders | aan, met bibliotheek `PixelPeak Media` aangevinkt (⏳ uitzetten bij meerdere bibliotheken) |
+| Disable OpenID HTTPS discovery | aan (labomgeving op HTTP; risicoregister R20) |
+| Preserve admin permissions | aan |
+
+De loginknop staat in Dashboard → Branding → *Login disclaimer*: `<form action="/sso/OID/start/pixelpeak"><button class="raised block emby-button button-submit">Sign in with SSO</button></form>`.
+
+**Server-side bereikbaarheid.** De container moet Authentik zelf bereiken om de code in te wisselen. Daarvoor staat in `media01/jellyfin/compose.yml` `extra_hosts: "auth.pixelpeak.test:10.20.27.181"`, zodat het verkeer via Traefik op `edge01` loopt (`getent hosts` in de container geeft `10.20.27.181`).
+
+**Gevonden fouten.**
+
+| Symptoom | Oorzaak | Oplossing |
+| --- | --- | --- |
+| `getent hosts auth.pixelpeak.test` leeg in de container | `.test`-namen resolven niet in de container | `extra_hosts` (F25) |
+| `Error redeeming code: invalid_client` | providerinstellingen in de plugin niet opgeslagen | opnieuw invullen en **Save** |
+| `Error contacting userinfo endpoint: Forbidden` | scope `openid profile email` ontbrak in de plugin | scope ingevuld |
+| login toont niets van de eigen applicaties | alle grant types stonden aan; het veld *Group* werd gebruikt als toegangsregel | grant types beperkt; toegang via bindings |
+
+**Resultaat.** `JEL-01`: `PASS`; `JEL-02`: `PASS` (zie `docs/testing/acceptance-tests.md`). De lokale beheerder `hengda` blijft bestaan als noodtoegang (R21).
+
+
 
 ## 19. Traefik op `edge01` (mijlpaal 8)
 
@@ -542,7 +584,7 @@ Resultaat: zie `PRX-02` in `docs/testing/acceptance-tests.md`.
 - Entrypoint `web` (poort 80) gepubliceerd op het labadres (`10.20.27.181`) en het Tailscale-adres (`100.99.30.35`) van `edge01`, niet op `0.0.0.0`.
 - `aliasHeadersStrategy=delete`: headers die een andere headernaam nabootsen (bv. `X_Auth_User`) worden verwijderd, als voorbereiding op de header-spoofingtests (`IAM-02`).
 - Container: `read_only`, `cap_drop: ALL` met enkel `NET_BIND_SERVICE`, `no-new-privileges`, `cpus: "0.5"`, `mem_limit: 128m`.
-- Route nu: `jellyfin.pixelpeak.test` naar `http://10.20.27.182:8096`. De overige hosts (`auth`, `admin`, `join`, `map`) volgen met hun diensten.
+- Routes: `jellyfin`, `auth`, `admin`, `join` en `map` (`edge01/traefik/dynamic/routes.yml`). `jellyfin` en `auth` hebben bewust geen forward auth: Jellyfin meldt aan via OIDC (§18.5), Authentik is zelf de loginpagina. `admin` en `map` gebruiken de middleware `authentik-fwd`.
 - Tailscale-policy: grant `autogroup:member` naar `tag:edge` voor TCP/UDP 53 en TCP 80.
 - Poort 80 hoeft niet in `INPUT`: een gepubliceerde Docker-poort loopt via DNAT en `FORWARD`.
 
@@ -559,7 +601,7 @@ Resultaat: zie `PRX-02` in `docs/testing/acceptance-tests.md`.
 
 ### 19.3 Nog te bewijzen (⏳)
 
-- ⏳ Jellyfin is nu via Traefik bereikbaar zonder Authentik (tussenstand); forward auth en OIDC volgen (`VPN-01`, `JEL-01`, `JEL-02`).
+- ✅ Jellyfin wordt via Traefik bereikt en toegang gaat via OIDC (`JEL-01`, `JEL-02`); alle routes samen onder `PRX-01` en het Tailscale-pad onder `VPN-01` ⏳.
 - ⏳ Routes voor `auth`, `admin`, `join` en `map`; daarna `PRX-01` en `PRX-03`.
 - ⏳ Rebootproef van `edge01`: starten DNS en Traefik, en binden ze het Tailscale-adres na een herstart?
 - ⏳ Besluit over TLS (voorlopig HTTP; zie decision notes).
@@ -582,7 +624,7 @@ Resultaat: zie `PRX-02` in `docs/testing/acceptance-tests.md`.
 - `curl.exe http://auth.pixelpeak.test/-/health/live/` via Traefik geeft `200`.
 - Inloggen als `akadmin` werkt, het dashboard toont Status OK en 1 van 1 outpost healthy.
 
-**⏳ Nog niet getest:** groepen en testidentiteiten, enrollment met uitnodiging, TOTP voor IT-beheer, forward auth in Traefik, OIDC voor Jellyfin, reboot van media01.
+**Bewezen daarna (07-12-2026):** groepen en testidentiteiten, enrollment met uitnodiging (`IAM-03`, `IAM-04`), TOTP voor IT-beheer (`IAM-01`), forward auth (`IAM-02`, `MAP-01` t/m `MAP-03`) en OIDC voor Jellyfin (§18.5). **⏳ Nog niet getest:** goedkeuring en offboarding (`IAM-06`), uitval van Authentik (`FAIL-01`) en rebootproef van `media01`.
 
 ## 21. Uitnodigingspagina en adminapp op media01 (mijlpaal 9, deel 2)
 

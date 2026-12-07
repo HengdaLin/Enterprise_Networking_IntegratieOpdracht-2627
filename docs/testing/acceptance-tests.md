@@ -3,7 +3,9 @@
 **Laatst bijgewerkt:** 07-12-2026 
 **Status:** testmatrix opgesteld (28 verplichte tests uit de opdracht, §7). 
 17 tests zijn uitgevoerd (`MGT-01`, `VPN-02`, `VPN-03`, `MC-02`, `DNS-01`, `PRX-02`, `WEB-01`, `WEB-02`, `IAM-01`, `IAM-02`, `IAM-03`, `IAM-04`, `MAP-01`, `MAP-02`, `MAP-03`, `JEL-01`, `JEL-02` : `PASS`),
-de overige staan op `BLOCKED` omdat de diensten waarop ze steunen nog niet bestaan. Een status wordt pas `PASS` of `FAIL` met ingevulde uitvoering en bewijs.
+de overige staan op `BLOCKED` omdat een voorwaarde nog ontbreekt (zie de kolom *Blokkade*). Een status wordt pas `PASS` of `FAIL` met ingevulde uitvoering en bewijs.
+
+
 
 ## 1. Werkwijze
 
@@ -32,22 +34,25 @@ de overige staan op `BLOCKED` omdat de diensten waarop ze steunen nog niet besta
 | `PRX-03` | negatief | database-, uitnodigings- en kaartbackendpoorten en het Traefik-dashboard zijn niet breed bereikbaar | F09, F10, F12 | `BLOCKED` | backends, Compose-binding en firewall ontbreken |
 | `WEB-01` | positief | de uitnodigingspagina is zonder login bereikbaar vanaf de afgesproken lokale labzijde en via Tailscale | F01 | `PASS` | uitgevoerd 07-12-2026, zie §4; test met een gewone tailnetgebruiker op het testlaptop ⏳ |
 | `WEB-02` | segmentatie | de uitnodigingspagina draait op `media01` en alleen `edge01` bereikt haar backendpoort | F02 | `PASS` | uitgevoerd 07-12-2026, zie §4 |
-| `JEL-01` | positief | toegelaten gebruiker meldt aan via OIDC en speelt een testbestand af | F04, F25 | `BLOCKED` | Jellyfin, Authentik en OIDC-plugin ontbreken |
-| `JEL-02` | negatief | playtester zonder mediagroep krijgt geen Jellyfin-toegang | F07 | `BLOCKED` | idem |
+| `JEL-01` | positief | toegelaten gebruiker meldt aan via OIDC en speelt een testbestand af | F04, F25 | `PASS` | n.v.t. (zie §4); Tailscale-pad onder `VPN-01` ⏳ |
+| `JEL-02` | negatief | playtester zonder mediagroep krijgt geen Jellyfin-toegang | F07 | `PASS` | n.v.t. (zie §4) |
 | `IAM-01` | MFA | adminapp vereist IT-groep en TOTP | F08, F11, F12 | `PASS` | n.v.t. (zie §4) |
 | `IAM-02` | negatief | zelf aangeleverde identity-header omzeilt forward auth niet | F13 | `PASS` | n.v.t. (zie §4) |
 | `IAM-03` | enrollment | een geldige, tijdsgebonden uitnodiging maakt een account in `pp-pending-players` | F03 | `PASS` | n.v.t. (zie §4) |
 | `IAM-04` | negatief | een ongeldige, verlopen of hergebruikte uitnodiging wordt geweigerd | F03 | `PASS` | n.v.t. (zie §4) |
 | `IAM-05` | least privilege | een pending account krijgt geen Jellyfin-, kaart-, Minecraft- of beheerrechten | n.v.t. (aanvullende regel) | `BLOCKED` | deelbewijs: dashboard leeg, admin en kaart geweigerd (§4); Jellyfin en Minecraft volgen ⏳ |
 | `IAM-06` | lifecycle | goedkeuring en offboarding wijzigen alleen de bedoelde groeps-, VPN- en whitelistrechten | n.v.t. | `BLOCKED` | Authentik, Tailscale en whitelist ontbreken; zie `docs/access/enrollment-lifecycle.md` |
-| `MAP-01` | positief | een lid van `pp-map-viewers` kan via Traefik de gegenereerde kaart op `game01` bekijken | F14 | `BLOCKED` | kaartservice, Traefik en Authentik ontbreken |
-| `MAP-02` | negatief | een aangemelde gebruiker zonder `pp-map-viewers` wordt geweigerd | F16 | `BLOCKED` | idem |
-| `MAP-03` | segmentatie | de kaartbackend op `game01` is niet rechtstreeks bereikbaar en vertrouwt geen aangeleverde identity-header | F13, F15 | `BLOCKED` | kaartservice en firewall ontbreken |
+| `MAP-01` | `pp-mapviewer` (lid van `pp-map-viewers`), nieuwe sessie | `map.pixelpeak.test` openen en aanmelden | gegenereerde kaart zichtbaar |
+| `MAP-02` | aangemelde gebruiker zonder `pp-map-viewers` | zelfde URL openen | Authentik weigert, backend niet bereikt |
+| `MAP-03` | geen login; bronnen werkstation, `media01` en `edge01` | `curl` naar `game01:8082`; `curl` via Traefik met gespoofde `X-authentik-*`-headers | enkel `edge01` bereikt de backend; headers geven geen toegang |
 | `FAIL-01` | uitval | nieuwe Jellyfin-login, adminapp en wereldkaart reageren veilig bij IdP/outpost-uitval; de publieke uitnodigingspagina blijft statisch bereikbaar | F01, F25 | `BLOCKED` | alle onderliggende diensten ontbreken |
 | `MC-01` | positief | toegelaten en gewhiteliste playtester kan de Minecraft-server joinen | F17, F18 | `BLOCKED` | lokale join bewezen (§4, overige metingen); join via Tailscale en whitelist-weigering ⏳ |
 | `MC-02` | negatief | niet-toegelaten externe gebruiker bereikt Minecraft niet via Tailscale en RCON is niet bereikbaar | F19, F20 | `PASS` | n.v.t. (zie §4) |
 
 Tellers: 28 tests, 17 `PASS`, 0 `FAIL`, 11 `BLOCKED`.
+
+de overige staan op `BLOCKED` omdat een voorwaarde nog ontbreekt (zie de kolom *Blokkade*). Een status wordt pas `PASS` of `FAIL` met ingevulde uitvoering en bewijs.
+
 
 ## 3. Geplande aanpak per test
 
@@ -345,30 +350,37 @@ Opmerking: getest via de labroute; het Tailscale-pad komt aan bod in `VPN-01` �
 
 Opmerking: een `curl` op `game01` zelf geeft `200`; lokaal verkeer loopt niet door de `forward`-chain en dat is bedoeld. De poort is gepubliceerd op het LAN-adres van `game01` (`10.20.27.183:8082`), niet op `0.0.0.0`.
 
-### JEL-01 – Jellyfin-login via Authentik (SSO)
+#### JEL-01
 
-| Veld | Inhoud |
-|---|---|
-| Datum / uitvoerder | 07-12-2026, Hengda Lin |
-| Voorwaarden | Authentik-gebruiker `pp-mediauser` in groep `pp-media-users`; Authentik-applicatie `Jellyfin` met binding op die groep; SSO-plugin (K0lin-fork 5.1.1) geconfigureerd met provider `pixelpeak`; bibliotheek `PixelPeak Media` met zelfgegenereerd testbestand. Test via `http://jellyfin.pixelpeak.test` in een nieuw privévenster. |
-| Actie | Knop "Sign in with SSO" gekozen, aangemeld bij Authentik als `pp-mediauser`, testbestand afgespeeld. |
-| Verwacht | Terugkeer in Jellyfin als `pp-mediauser`, bibliotheek zichtbaar, afspelen met beeld en geluid. |
-| Resultaat | `PASS` |
-| Bewijs | `docs/screenshots/Jellyfin_pp-mediauser_PERMISSION_ALLOWED.png` (bibliotheek met testbestand, afgespeeld). Gebruikerslijst Jellyfin na de login: `['hengda', 'pp-mediauser']`. |
-| Opmerkingen | Tijdens de inrichting faalde de login eerst met `invalid_client` (providerconfiguratie niet opgeslagen) en daarna met `userinfo endpoint: Forbidden` (scope `openid profile email` ontbrak). Beide zijn configuratiefouten die vóór de testuitvoering zijn hersteld. Tailscale-pad onder `VPN-01` ⏳. |
+| Veld | Waarde |
+| --- | --- |
+| Test-ID | `JEL-01` |
+| Datum en uitvoerder | 07-12-2026, ±20:39 tot 20:51, Hengda Lin |
+| Precondities en identiteit | `pp-mediauser`, lid van `pp-media-users`; Authentik-applicatie `Jellyfin` met binding op die groep; SSO-plugin (fork van K0lin, 5.1.1) met provider `pixelpeak`; bibliotheek `PixelPeak Media` met een zelfgegenereerd testbestand (`ffmpeg`, 20 s); labroute `http://jellyfin.pixelpeak.test`, nieuw privévenster |
+| Concrete actie | knop "Sign in with SSO" gekozen, aangemeld bij Authentik als `pp-mediauser`, testbestand afgespeeld |
+| Verwacht resultaat | terugkeer in Jellyfin als `pp-mediauser`, bibliotheek zichtbaar, beeld en geluid spelen |
+| Werkelijk resultaat | ingelogd als `pp-mediauser`; bibliotheek `PixelPeak Media` met `pixelpeak-test`; beeld en geluid speelden af |
+| Status | `PASS` |
+| Bewijs (beknopt, geredigeerd) | `docs/screenshots/Jellyfin_pp-mediauser_PERMISSION_ALLOWED.png` (bibliotheek met testbestand); gebruikerslijst Jellyfin na de login: `['hengda', 'pp-mediauser']` |
 | Issue bij afwijking | n.v.t. |
 
-### JEL-02 – Jellyfin weigert gebruiker zonder groep
+Afbakening: getest via de labroute; het Tailscale-pad volgt onder `VPN-01` (⏳). Tijdens de inrichting faalde de login eerst met `invalid_client` (providerconfiguratie in de plugin niet opgeslagen) en daarna met `Error contacting userinfo endpoint: Forbidden` (scope `openid profile email` ontbrak). Beide zijn configuratiefouten die vóór deze testuitvoering zijn hersteld.
 
-| Veld | Inhoud |
-|---|---|
-| Datum / uitvoerder | 07-12-2026, Hengda Lin |
-| Voorwaarden | Gebruiker `pp-playtester` bestaat in Authentik maar zit niet in `pp-media-users`. |
-| Actie | "Sign in with SSO" gekozen en aangemeld als `pp-playtester`. |
-| Verwacht | Authentik weigert de toegang; er ontstaat geen Jellyfin-sessie en geen Jellyfin-account. |
-| Resultaat | `PASS` |
-| Bewijs | `docs/screenshots/Jellyfin_pp-playtester_PERMISSION_DENIED.png` (Authentik "Permission denied"). Gebruikerslijst Jellyfin daarna: `['hengda', 'pp-mediauser']` (geen `pp-playtester`). |
+#### JEL-02
+
+| Veld | Waarde |
+| --- | --- |
+| Test-ID | `JEL-02` |
+| Datum en uitvoerder | 07-12-2026, ±20:55, Hengda Lin |
+| Precondities en identiteit | `pp-playtester`, geen lid van `pp-media-users`; positieve controle: `JEL-01` (lid van de groep komt binnen) |
+| Concrete actie | "Sign in with SSO" gekozen en aangemeld als `pp-playtester` |
+| Verwacht resultaat | Authentik weigert; geen Jellyfin-sessie en geen Jellyfin-account |
+| Werkelijk resultaat | Authentik toont "Permission denied" voor `pp-playtester`; de gebruikerslijst van Jellyfin bleef `['hengda', 'pp-mediauser']` |
+| Status | `PASS` |
+| Bewijs (beknopt, geredigeerd) | `docs/screenshots/Jellyfin_pp-playtester_PERMISSION_DENIED.png` (bijgesneden); gebruikerslijst Jellyfin na de poging |
 | Issue bij afwijking | n.v.t. |
+
+Afbakening: de weigering gebeurt in Authentik via de binding op de applicatie, niet in Jellyfin. Het Tailscale-pad volgt onder `VPN-04` (⏳).
 
 
 
@@ -385,7 +397,7 @@ Op 07-12-2026 (±00:50 tot 01:00, Hengda Lin) is de forward auth van Traefik met
 | `pp-mapviewer` (lid van `pp-map-viewers`) | `http://map.pixelpeak.test/` in de browser na inloggen | backend bereikt; `X-Authentik-Username: pp-mapviewer` en `X-Authentik-Groups: pp-map-viewers` komen door |
 | `pp-mediauser` (niet in `pp-map-viewers`) | zelfde URL na inloggen | Authentik toont "Permission denied", backend niet bereikt |
 
-Bewijs: `docs/screenshots/Authentik_pp-mapviewer_PERMISSION_ALLOWED.png` en `docs/screenshots/Authentik_pp-mediauser_PERMISSION_DENIED.png` (sessiecookie en uid geredigeerd). Het weigeren gebeurt in Authentik, vóór de backend. ⏳ Herhalen met de echte kaart en met de adminapp (`IAM-02` vraagt ook dat de adminapp geen identiteit toont).
+Bewijs: `docs/screenshots/Authentik_pp-mapviewer_PERMISSION_ALLOWED.png` en `docs/screenshots/Authentik_pp-mediauser_PERMISSION_DENIED.png` (sessiecookie en uid geredigeerd). Het weigeren gebeurt in Authentik, vóór de backend.
 
 ### Tussentijds bewijs adminapp achter Authentik (07-12-2026)
 
