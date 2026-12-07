@@ -1,9 +1,9 @@
 # Acceptatietests
 
-**Laatst bijgewerkt:** 07-12-2026 
+**Laatst bijgewerkt:** 08-12-2026 
 **Status:** testmatrix opgesteld (28 verplichte tests uit de opdracht, §7). 
-23 tests zijn uitgevoerd (`MGT-01`, `VPN-01`, `VPN-02`, `VPN-03`, `VPN-04`, `DNS-01`, `PRX-02`, `WEB-01`, `WEB-02`, `JEL-01`, `JEL-02`, `IAM-01`, `IAM-02`, `IAM-03`, `IAM-04`, `IAM-05`, `IAM-06`, `MAP-01`, `MAP-02`, `MAP-03`, `MC-01`, `MC-02`, `PRX-03` : `PASS`). 
-De overige 5 (`PVE-01`, `SEC-01`, `SEC-02`, `PRX-01`, `FAIL-01`) staan op `BLOCKED`: ze zijn nog niet uitgevoerd (zie de kolom *Blokkade*). Een status wordt pas `PASS` of `FAIL` met ingevulde uitvoering en bewijs.
+24 tests zijn uitgevoerd (`MGT-01`, `VPN-01`, `VPN-02`, `VPN-03`, `VPN-04`, `DNS-01`, `PRX-01`, `PRX-02`, `PRX-03`, `WEB-01`, `WEB-02`, `JEL-01`, `JEL-02`, `IAM-01`, `IAM-02`, `IAM-03`, `IAM-04`, `IAM-05`, `IAM-06`, `MAP-01`, `MAP-02`, `MAP-03`, `MC-01`, `MC-02`: `PASS`).
+De overige 4 (`PVE-01`, `SEC-01`, `SEC-02`, `FAIL-01`) staan op `BLOCKED`: ze zijn nog niet uitgevoerd (zie de kolom *Blokkade*). Een status wordt pas `PASS` of `FAIL` met ingevulde uitvoering en bewijs.
 
 
 
@@ -11,11 +11,11 @@ De overige 5 (`PVE-01`, `SEC-01`, `SEC-02`, `PRX-01`, `FAIL-01`) staan op `BLOCK
 ## 1. Werkwijze
 
 - Elke test heeft een eigen uitvoeringsblok in §4 met: datum en uitvoerder, precondities en identiteit, concrete actie, verwacht resultaat, werkelijk resultaat, status, bewijs en issue-verwijzing.
-- Statussen: `PASS`, `FAIL` of `BLOCKED` (opdracht §7). `BLOCKED` betekent hier: de test is nog niet uitgevoerd omdat een voorwaarde ontbreekt (de kolom *Blokkade* zegt welke).
+- Statussen: `PASS`, `FAIL` of `BLOCKED` (opdracht §7). `BLOCKED` betekent hier: de test is nog niet uitgevoerd omdat hij nog niet is uitgevoerd (de kolom *Blokkade* zegt waarom).
 - Bewijs is beknopt en geredigeerd: relevante regel(s) uit een commando-uitvoer of log, met context. Een screenshot zonder context telt niet. Geen secrets, tokens, uitnodigingslinks of ongeredigeerde publieke IP's.
 - Negatieve tests worden even zorgvuldig uitgevoerd als positieve: bij elke negatieve test hoort ook een positieve controle dat het pad zonder de blokkade wél werkt (anders bewijst een mislukte verbinding niets).
 - Bij `FAIL`: issue aanmaken en hier verwijzen.
-- Poorten (8080, 8081, 8082, 8096, 9000) komen uit `docs/network/zones-access-matrix.md` en zijn nog voorlopig (⏳ bevestigen bij de Compose-bestanden).
+- Poorten (8080, 8081, 8082, 8096, 9000) komen uit docs/network/zones-access-matrix.md en zijn bevestigd in de Compose-bestanden (zie PRX-03).
 
 ## 2. Overzicht
 
@@ -30,7 +30,7 @@ De overige 5 (`PVE-01`, `SEC-01`, `SEC-02`, `PRX-01`, `FAIL-01`) staan op `BLOCK
 | `VPN-03` | negatief | media-only gebruiker bereikt Minecraft niet | F19 | `PASS` | n.v.t. (zie §4); testidentiteit is een gewone tailnetgebruiker, aparte media-only-identiteit volgt met Authentik ⏳ |
 | `VPN-04` | gelaagd | playtester bereikt de proxy, maar Authentik weigert Jellyfin; SSH weigert zonder geldig account en sleutel | F07, F22 | `PASS` | n.v.t. (zie §4); SSH met tweede sleutel ⏳ (zie SEC-02) |
 | `DNS-01` | positief | Jellyfin, wereldkaart en Minecraft worden via Split DNS correct opgelost | F24 | `PASS` | uitgevoerd 06-12-2026, zie §4 |
-| `PRX-01` | positief | Traefik routeert Jellyfin, Authentik, admin, uitnodiging en wereldkaart correct | F04, F05, F08 | `BLOCKED` | nog niet als geheel uitgevoerd; routes zijn deels bewezen in WEB-01, JEL-01, IAM-01, MAP-01`` |
+| `PRX-01` | positief | Traefik routeert Jellyfin, Authentik, admin, uitnodiging en wereldkaart correct | F04, F05, F08 | `PASS` | n.v.t. (zie §4) |
 | `PRX-02` | negatief | Jellyfin-poort `8096` is niet rechtstreeks bereikbaar voor eindgebruikers | F06 | `PASS` | uitgevoerd 06-12-2026, zie §4 |
 | `PRX-03` | negatief | database-, uitnodigings- en kaartbackendpoorten en het Traefik-dashboard zijn niet breed bereikbaar | F09, F10, F12 | `PASS` | n.v.t. (zie §4) |
 | `WEB-01` | positief | de uitnodigingspagina is zonder login bereikbaar vanaf de afgesproken lokale labzijde en via Tailscale | F01 | `PASS` | uitgevoerd 07-12-2026, zie §4; test met een gewone tailnetgebruiker op het testlaptop ⏳ |
@@ -50,7 +50,7 @@ De overige 5 (`PVE-01`, `SEC-01`, `SEC-02`, `PRX-01`, `FAIL-01`) staan op `BLOCK
 | `MC-01` | positief | toegelaten en gewhiteliste playtester kan de Minecraft-server joinen | F17, F18 | `PASS` | n.v.t. (zie §4) |
 | `MC-02` | negatief | niet-toegelaten externe gebruiker bereikt Minecraft niet via Tailscale en RCON is niet bereikbaar | F19, F20 | `PASS` | n.v.t. (zie §4) |
 
-Tellers: 28 tests, 23 `PASS`, 0 `FAIL`, 5 `BLOCKED`.
+Tellers: 28 tests, 24 `PASS`, 0 `FAIL`, 4 `BLOCKED`.
 
 
 
@@ -206,6 +206,23 @@ Afbakening: het SSH-deel bewijst dat poort 22 voor deze identiteit niet bereikba
 
 Afbakening: dit bewijst naamresolutie, niet de bereikbaarheid van Jellyfin of de kaart. Die hangen af van Traefik en de backends (`PRX-01`).
 
+#### PRX-01
+
+| Veld | Waarde |
+| --- | --- |
+| Test-ID | `PRX-01` |
+| Datum en uitvoerder | 07-12-2026 ±23:55 tot 08-12-2026 00:02, Hengda Lin |
+| Precondities en identiteit | Traefik op `edge01` met bestandsprovider; routes voor `jellyfin`, `auth`, `admin`, `join` en `map` onder `pixelpeak.test`; geen login; werkstation op het lab, `edge01` aangesproken via `--resolve` op `10.20.27.181`. |
+| Concrete actie | `curl.exe` met `--resolve` naar elke host en toon statuscode en hostnaam van een eventuele doorverwijzing: `jellyfin` (`/System/Info/Public`), `auth` (`/-/health/live/`), `admin`, `join`, `map` en een onbestaande host als negatieve controle. Daarna op `edge01`, `media01` en `game01` een inhoudscontrole op `jellyfin` (`ProductName`) en `join` (`<h1>`). |
+| Verwacht resultaat | `jellyfin`, `auth` en `join` antwoorden zelf (`200`); `admin` en `map` sturen door naar `auth.pixelpeak.test` (forward auth); een onbekende host geeft `404`. |
+| Werkelijk resultaat | `jellyfin` `200`, `auth` `200`, `admin` `302 → auth.pixelpeak.test`, `join` `200`, `map` `302 → auth.pixelpeak.test`, `nietbestaand` `404`. Inhoudscontrole via `edge01`, `media01` en `game01`: `jellyfin` levert `ProductName` `Jellyfin Server` en `join` bevat `<h1>Word PixelPeak-playtester</h1>` (`1` treffer), telkens met hetzelfde resultaat. |
+| Status | `PASS` |
+| Bewijs (beknopt, geredigeerd) | `jellyfin.pixelpeak.test/System/Info/Public 200`, `auth.pixelpeak.test/-/health/live/ 200`, `admin.pixelpeak.test/ 302 -> auth.pixelpeak.test`, `join.pixelpeak.test/ 200`, `map.pixelpeak.test/ 302 -> auth.pixelpeak.test`, `nietbestaand.pixelpeak.test/ 404`; `ProductName: Jellyfin Server` en `grep -c '<h1>Word PixelPeak-playtester</h1>' → 1` vanaf drie VM's. Dat `admin` en `map` op de bedoelde backend landen, blijkt uit de ingelogde bewijzen: `IAM-01` (adminapp met `pp-itadmin`) en `MAP-01` (wereldkaart). |
+| Issue bij afwijking | n.v.t. |
+
+Afbakening: de statuscodes van `admin` en `map` onderscheiden die twee routes niet van elkaar; dat doen de ingelogde bewijzen in `IAM-01` en `MAP-01`. Getest via het labpad; het Tailscale-pad is voor `join` (`WEB-01`) en `jellyfin` (`VPN-01`) bewezen, niet opnieuw voor alle hosts. De drie VM's bereiken Traefik op poort 80 van `edge01` via het labadres.
+
+
 #### PRX-02
 
 | Veld | Waarde |
@@ -303,7 +320,7 @@ Afbakening: getest met het beheerwerkstation via beide adressen. De test met een
 | Bewijs (beknopt, geredigeerd) | `pp-join-page 10.20.27.182:8081->8080/tcp`; `ss`: `10.20.27.182:8081` luistert; werkstation `000`; `game01 naar media01:8081 = 000`; `edge01` `200`; `nft list chain inet pixelpeak forward` toont 8 regels met `proto-dst` |
 | Issue bij afwijking | n.v.t. |
 
-Afbakening: dit bewijst de beperking van de uitnodigingsbackend. Poort 5432 van PostgreSQL is niet gepubliceerd (`Test-NetConnection 10.20.27.182 -Port 5432` geeft `False`); `BLOCKED` tot de kaartbackend (8082) en de adminapp-route bestaan (⏳).
+Afbakening: dit bewijst de beperking van de uitnodigingsbackend. Poort 5432 van PostgreSQL is niet gepubliceerd (`Test-NetConnection 10.20.27.182 -Port 5432` geeft `False`)
 
 #### IAM-01
 
@@ -529,7 +546,7 @@ Bewijs: `docs/screenshots/Authentik_pp-itadmin_ADMIN_ALLOWED.png`, `Authentik_pp
 #### Overige metingen
 
 De statische hostmeting voor `PVE-01` (04-12-2026, `docs/architecture/resource-budget.md` §5) is nog geen test onder belasting; `PVE-01` blijft `BLOCKED`.
-Op 06-12-2026 verbonden met een Minecraft Java-client (versie 26.3) via `10.20.27.183`; de wereld bleef behouden na `docker compose down` en `up -d`. Dat is lokaal bewijs voor `MC-01`, maar de test blijft `BLOCKED` tot de join via Tailscale en de whitelist-weigering getest zijn.
+Op 06-12-2026 verbonden met een Minecraft Java-client (versie 26.3) via `10.20.27.183`; de wereld bleef behouden na `docker compose down` en `up -d`. 
 Op 06-12-2026 verbonden met een Minecraft Java-client (versie 26.3) via `10.20.27.183`; de wereld bleef behouden na `docker compose down` en `up -d`. Dat is lokaal bewijs; de join via Tailscale en de weigering van een niet-gewhiteliste speler staan onder `MC-01` (`PASS`).
 
 
