@@ -2,7 +2,7 @@
 
 **Laatst bijgewerkt:** 07-12-2026 
 **Status:** testmatrix opgesteld (28 verplichte tests uit de opdracht, §7). 
-Tien tests zijn uitgevoerd (`MGT-01`, `VPN-02`, `VPN-03`, `MC-02`, `DNS-01`, `PRX-02`, `WEB-01`, `WEB-02`, `IAM-01`, `IAM-02`: `PASS`),
+12 tests zijn uitgevoerd (`MGT-01`, `VPN-02`, `VPN-03`, `MC-02`, `DNS-01`, `PRX-02`, `WEB-01`, `WEB-02`, `IAM-01`, `IAM-02`, `IAM-01`, `IAM-02`, `IAM-03`, `IAM-04`: `PASS`),
 de overige staan op `BLOCKED` omdat de diensten waarop ze steunen nog niet bestaan. Een status wordt pas `PASS` of `FAIL` met ingevulde uitvoering en bewijs.
 
 ## 1. Werkwijze
@@ -36,9 +36,9 @@ de overige staan op `BLOCKED` omdat de diensten waarop ze steunen nog niet besta
 | `JEL-02` | negatief | playtester zonder mediagroep krijgt geen Jellyfin-toegang | F07 | `BLOCKED` | idem |
 | `IAM-01` | MFA | adminapp vereist IT-groep en TOTP | F08, F11, F12 | `PASS` | n.v.t. (zie §4) |
 | `IAM-02` | negatief | zelf aangeleverde identity-header omzeilt forward auth niet | F13 | `PASS` | n.v.t. (zie §4) |
-| `IAM-03` | enrollment | een geldige, tijdsgebonden uitnodiging maakt een account in `pp-pending-players` | F03 | `BLOCKED` | Authentik ontbreekt |
-| `IAM-04` | negatief | een ongeldige, verlopen of hergebruikte uitnodiging wordt geweigerd | F03 | `BLOCKED` | Authentik ontbreekt |
-| `IAM-05` | least privilege | een pending account krijgt geen Jellyfin-, kaart-, Minecraft- of beheerrechten | n.v.t. (aanvullende regel) | `BLOCKED` | Authentik en de diensten ontbreken |
+| `IAM-03` | enrollment | een geldige, tijdsgebonden uitnodiging maakt een account in `pp-pending-players` | F03 | `PASS` | n.v.t. (zie §4) |
+| `IAM-04` | negatief | een ongeldige, verlopen of hergebruikte uitnodiging wordt geweigerd | F03 | `PASS` | n.v.t. (zie §4) |
+| `IAM-05` | least privilege | een pending account krijgt geen Jellyfin-, kaart-, Minecraft- of beheerrechten | n.v.t. (aanvullende regel) | `BLOCKED` | deelbewijs: dashboard leeg, admin en kaart geweigerd (§4); Jellyfin en Minecraft volgen ⏳ |
 | `IAM-06` | lifecycle | goedkeuring en offboarding wijzigen alleen de bedoelde groeps-, VPN- en whitelistrechten | n.v.t. | `BLOCKED` | Authentik, Tailscale en whitelist ontbreken; zie `docs/access/enrollment-lifecycle.md` |
 | `MAP-01` | positief | een lid van `pp-map-viewers` kan via Traefik de gegenereerde kaart op `game01` bekijken | F14 | `BLOCKED` | kaartservice, Traefik en Authentik ontbreken |
 | `MAP-02` | negatief | een aangemelde gebruiker zonder `pp-map-viewers` wordt geweigerd | F16 | `BLOCKED` | idem |
@@ -262,6 +262,42 @@ Afbakening: de TOTP-vraag bij een nieuwe sessie komt uit de standaard loginflow 
 | Status | `PASS` |
 | Bewijs (beknopt, geredigeerd) | `302` (zonder en met gespoofde headers), `000` (backend direct) |
 | Issue bij afwijking | n.v.t. |
+
+#### IAM-03
+
+| Veld | Waarde |
+| --- | --- |
+| Test-ID | `IAM-03` |
+| Datum en uitvoerder | 07-12-2026, ±18:10 tot 18:13, Hengda Lin |
+| Precondities en identiteit | enrollmentflow `pp-enrollment` (stages: invitation, prompt, user write naar `pp-pending-players`, login); uitnodiging `invite-test-1` (single use, geldig tot 09-12-2026 23:10, gekoppeld aan de flow); privévenster, geen bestaande sessie |
+| Concrete actie | uitnodigingslink openen en registreren als `pp-newplayer` (e-mail `pp-newplayer@pixelpeak.test`, labwachtwoord) |
+| Verwacht resultaat | account aangemaakt, enkel in `pp-pending-players`, zonder toegang tot applicaties |
+| Werkelijk resultaat | account `pp-newplayer` (type Internal, actief); tabblad Groups toont alleen `pp-pending-players`; dashboard na inloggen: "No Applications available" |
+| Status | `PASS` |
+| Bewijs (beknopt, geredigeerd) | `docs/screenshots/Authentik_pp-newplayer_GROUPS.png`, `Authentik_pp-newplayer_EMPTY_DASHBOARD.png` (uitnodigingslinks zijn niet bewaard) |
+| Issue bij afwijking | n.v.t. |
+
+Afbakening: de goedkeuring (verplaatsen naar `pp-playtesters`, Tailscale-groep en whitelist) valt onder `IAM-06` (⏳).
+
+#### IAM-04
+
+| Veld | Waarde |
+| --- | --- |
+| Test-ID | `IAM-04` |
+| Datum en uitvoerder | 07-12-2026, 18:09 tot 18:32, Hengda Lin |
+| Precondities en identiteit | zelfde flow; Invitation stage met "Continue flow without invitation" uit; positieve controle: `IAM-03` (geldige uitnodiging werkt) |
+| Concrete actie | in privévensters openen: (1) de flow zonder token; (2) de link van `invite-test-1` opnieuw na gebruik; (3) een link met gewijzigd token; (4) een uitnodiging met vervaltijd 2 minuten, na afloop |
+| Verwacht resultaat | alle vier geweigerd |
+| Werkelijk resultaat | alle vier "Request has been denied. Invalid invite/invite not found"; geen registratieformulier |
+| Status | `PASS` |
+| Bewijs (beknopt, geredigeerd) | `docs/screenshots/Authentik_enrollment_NO_INVITE_DENIED.png`; de overige weigeringen gaven dezelfde melding (schermen met `itoken` bewust niet bewaard) |
+| Issue bij afwijking | n.v.t. |
+
+Afbakening: een gebruikte uitnodiging wordt bij single use verwijderd, daarom is "hergebruikt" van buiten niet te onderscheiden van "onbekend". Dat is het bedoelde gedrag.
+
+#### IAM-05 (deelbewijs, status blijft `BLOCKED`)
+
+Op 07-12-2026 (±18:12 tot 18:18, Hengda Lin) is met `pp-newplayer` (alleen `pp-pending-players`) getest: het applicatiedashboard is leeg en zowel `admin.pixelpeak.test` als `map.pixelpeak.test` geven "Permission denied" (`docs/screenshots/Authentik_pp-newplayer_ADMIN_DENIED.png`). Jellyfin en Minecraft (whitelist) zijn voor dit account nog niet getest (⏳, hoort bij Jellyfin-integratie en `MC-01`).
 
 
 
