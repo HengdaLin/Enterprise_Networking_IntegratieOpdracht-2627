@@ -2,8 +2,8 @@
 
 **Laatst bijgewerkt:** 08-12-2026 
 **Status:** testmatrix opgesteld (28 verplichte tests uit de opdracht, §7). 
-24 tests zijn uitgevoerd (`MGT-01`, `VPN-01`, `VPN-02`, `VPN-03`, `VPN-04`, `DNS-01`, `PRX-01`, `PRX-02`, `PRX-03`, `WEB-01`, `WEB-02`, `JEL-01`, `JEL-02`, `IAM-01`, `IAM-02`, `IAM-03`, `IAM-04`, `IAM-05`, `IAM-06`, `MAP-01`, `MAP-02`, `MAP-03`, `MC-01`, `MC-02`: `PASS`).
-De overige 4 (`PVE-01`, `SEC-01`, `SEC-02`, `FAIL-01`) staan op `BLOCKED`: ze zijn nog niet uitgevoerd (zie de kolom *Blokkade*). Een status wordt pas `PASS` of `FAIL` met ingevulde uitvoering en bewijs.
+26 tests zijn uitgevoerd (`MGT-01`, `VPN-01`, `VPN-02`, `VPN-03`, `VPN-04`, `DNS-01`, `PRX-01`, `PRX-02`, `PRX-03`, `WEB-01`, `WEB-02`, `JEL-01`, `JEL-02`, `IAM-01`, `IAM-02`, `IAM-03`, `IAM-04`, `IAM-05`, `IAM-06`, `MAP-01`, `MAP-02`, `MAP-03`, `MC-01`, `MC-02`, `SEC-02`: `PASS`;  `SEC-01` : `FAIL` ).
+De overige 4 (`PVE-01`, `FAIL-01`) staan op `BLOCKED`: ze zijn nog niet uitgevoerd (zie de kolom *Blokkade*). Een status wordt pas `PASS` of `FAIL` met ingevulde uitvoering en bewijs.
 
 
 
@@ -22,8 +22,8 @@ De overige 4 (`PVE-01`, `SEC-01`, `SEC-02`, `FAIL-01`) staan op `BLOCKED`: ze zi
 | ID | Type | Minimale test (opdracht §7) | Matrixregels | Status | Blokkade |
 | --- | --- | --- | --- | --- | --- |
 | `PVE-01` | resource | de drie VM's blijven samen binnen CPU-, RAM- en diskbudget | n.v.t. | `BLOCKED` | enkel statische meting gedaan (04-12-2026); meting onder belasting vereist draaiende diensten, zie `resource-budget.md` §5 |
-| `SEC-01` | negatief | Guest bereikt geen interne of managementzone | F21, F21b | `BLOCKED` | nog niet uitgevoerd; voorwaarden aanwezig (firewall en backends bestaan) |
-| `SEC-02` | negatief | Staff of playtester kan geen beheerinterface bereiken | F21b, F22 | `BLOCKED` | nog niet uitgevoerd; voorwaarden aanwezig; SSH met tweede sleutel ⏳ |
+| `SEC-01` | negatief | Guest bereikt geen interne of managementzone | F21, F21b | `FAIL` | nog niet uitgevoerd; voorwaarden aanwezig (firewall en backends bestaan) |
+| `SEC-02` | negatief | Staff of playtester kan geen beheerinterface bereiken | F21b, F22 | `PASS` | nog niet uitgevoerd; voorwaarden aanwezig; SSH met tweede sleutel ⏳ |
 | `MGT-01` | positief | een IT-beheerder bereikt de bedoelde VM via SSH | F23 | `PASS` | uitgevoerd 06-12-2026, zie §4 |
 | `VPN-01` | positief | media-user bereikt Jellyfin extern via Traefik over Tailscale en moet nog altijd via Authentik | F04 | `PASS` | n.v.t. (zie §4) |
 | `VPN-02` | positief | playtester bereikt de Tailscale-node van `game01` op TCP/25565 | F17 | `PASS` | n.v.t. (zie §4); join met Minecraft-client via Tailscale onder `MC-01` |
@@ -50,7 +50,7 @@ De overige 4 (`PVE-01`, `SEC-01`, `SEC-02`, `FAIL-01`) staan op `BLOCKED`: ze zi
 | `MC-01` | positief | toegelaten en gewhiteliste playtester kan de Minecraft-server joinen | F17, F18 | `PASS` | n.v.t. (zie §4) |
 | `MC-02` | negatief | niet-toegelaten externe gebruiker bereikt Minecraft niet via Tailscale en RCON is niet bereikbaar | F19, F20 | `PASS` | n.v.t. (zie §4) |
 
-Tellers: 28 tests, 24 `PASS`, 0 `FAIL`, 4 `BLOCKED`.
+Tellers: 28 tests, 25 `PASS`, 1 `FAIL`, 2 `BLOCKED`.
 
 
 
@@ -508,7 +508,55 @@ Afbakening: getest via de labroute; het Tailscale-pad volgt onder `VPN-01` (⏳)
 
 Afbakening: de weigering gebeurt in Authentik via de binding op de applicatie, niet in Jellyfin. Het Tailscale-pad volgt onder `VPN-04` (⏳).
 
+### SEC-01 – Guest bereikt geen interne of managementzone
 
+| Veld | Waarde |
+|---|---|
+| Datum / uitvoerder | 08-12-2026 / Hengda Lin |
+| Precondities | Alle drie de VM's draaien; nftables en Docker-poortpublicatie zoals in de matrix. Geen aparte Guest-zone in het lab: als niet-vertrouwde bron gebruik ik `game01` en `media01` (niet het beheerwerkstation `10.21.2.100`, want dat is het enige SSH-adres) ⏳ benadering |
+| Identiteit | geen (rechtstreekse TCP-verbinding vanaf een VM) |
+| Actie | TCP-connect (`/dev/tcp`, time-out 3 s) naar interne VM-poorten, SSH, de Proxmox-host en de positieve controle `edge01:80` |
+| Verwacht | alles DICHT behalve `edge01:80`; Proxmox idealiter DICHT |
+| Status | **`FAIL`** (deels) – issue #X |
+
+Resultaat vanaf `game01`:
+
+```text
+10.20.27.181:22 DICHT        10.20.27.182:8080 DICHT
+10.20.27.182:22 DICHT        10.20.27.182:8081 DICHT
+10.20.27.182:5432 DICHT      10.20.27.182:8096 DICHT
+10.20.27.182:9000 DICHT      10.20.27.181:80 OPEN (positieve controle)
+10.20.27.9:22 OPEN           10.20.27.9:8006 OPEN
+proxmox-login: 200
+```
+
+Resultaat vanaf `media01`:
+
+```text
+10.20.27.181:22 DICHT   10.20.27.183:22 DICHT
+10.20.27.183:8082 DICHT 10.20.27.9:8006 OPEN
+```
+
+**Conclusie.** De VM-zone en alle backendpoorten zijn dicht voor een niet-vertrouwde bron; alleen de bedoelde publieke route (`edge01:80`) werkt. De Proxmox-host (SSH `22` en webinterface `8006`) is echter bereikbaar vanaf het labnetwerk. Dat valt onder het onderdeel "managementzone" van deze test en is dus niet gehaald.
+
+**Afbakening en restrisico.** De Proxmox-host is een door de docent aangeboden machine; §4.1 verbiedt het wijzigen van de aangeduide managementinterface of uplink. De Proxmox-firewall is bewust niet ingeschakeld (uitsluitrisico op een geneste host in het cluster van de docent). Zie R06 (webinterface), R09 (root-SSH op de host) en matrixregel F21b. ⏳ Bevestigen met de docent of `22`/`8006` vanaf het lab bedoeld is; bij een bevestiging kan deze test als `PASS` met gedocumenteerde uitzondering gelden.
+
+Bewijs: `docs/screenshots/<naam van je terminalscreenshots>.png` (geen secrets of publieke IP's zichtbaar).
+
+### SEC-02 – Staff of playtester kan geen beheerinterface bereiken
+
+| Veld | Waarde |
+|---|---|
+| Datum / uitvoerder | 08-12-2026 / Hengda Lin |
+| Precondities | Test-playtester en `pp-mediauser` bestaan; testlaptop (buiten het lab, tailnet) en een wegwerp-SSH-sleutel die niet geautoriseerd is |
+| Actie | a) SSH met niet-geautoriseerde sleutel naar `hengda@` en `root@` `edge01`; b) via Tailscale vanaf de testlaptop TCP naar `edge01:22`, `game01:22` en `10.20.27.9:8006`; c) als `pp-mediauser` `http://auth.pixelpeak.test/if/admin/` openen |
+| Verwacht | a) `Permission denied (publickey)`; b) alle drie `False`; c) geen beheerinterface |
+| Werkelijk | a) beide `Permission denied (publickey)`; b) `100.99.30.35:22 False`, `100.85.34.87:22 False`, `10.20.27.9:8006 False`; c) gebruikersdashboard met enkel de tegel Jellyfin |
+| Status | **`PASS`** |
+
+Bewijs: `docs/screenshots/Authentik_SEC-02_PP-MEDIAUSER_NO_ADMIN.png`. Ook al bewezen: Traefik-dashboard `404` (PRX-03), adminapp geweigerd zonder IT-groep en TOTP (IAM-01), playtester SSH `False` (VPN-04).
+
+**Afbakening.** Dit slaat op beheerinterfaces van het eigen ontwerp en op de Tailscale-route. Dat de Proxmox-host vanaf het labnetwerk zelf bereikbaar is, staat bij `SEC-01` (issue #X). De wegwerpsleutel is na de test verwijderd.
 
 
 
