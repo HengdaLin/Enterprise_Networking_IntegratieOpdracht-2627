@@ -2,9 +2,9 @@
 
 **Laatst bijgewerkt:** 07-12-2026 
 **Status:** testmatrix opgesteld (28 verplichte tests uit de opdracht, §7). 
-21 tests zijn uitgevoerd (`MGT-01`, `VPN-02`, `VPN-03`, `MC-02`, `DNS-01`, `PRX-02`, `WEB-01`, `WEB-02`, `IAM-01`, `IAM-02`, `IAM-03`, `IAM-04`, `MAP-01`, `MAP-02`, `MAP-03`, `JEL-01`, `JEL-02`, `VPN-01`, `VPN-04`, `IAM-05`, `IAM-06` : `PASS`),
+22 tests zijn uitgevoerd (`MGT-01`, `VPN-01`, `VPN-02`, `VPN-03`, `VPN-04`, `DNS-01`, `PRX-02`, `WEB-01`, `WEB-02`, `JEL-01`, `JEL-02`, `IAM-01`, `IAM-02`, `IAM-03`, `IAM-04`, `IAM-05`, `IAM-06`, `MAP-01`, `MAP-02`, `MAP-03`, `MC-01`, `MC-02`: `PASS`). 
+De overige 6 (`PVE-01`, `SEC-01`, `SEC-02`, `PRX-01`, `PRX-03`, `FAIL-01`) staan op `BLOCKED`: ze zijn nog niet uitgevoerd (zie de kolom *Blokkade*). Een status wordt pas `PASS` of `FAIL` met ingevulde uitvoering en bewijs.
 
-de overige staan op `BLOCKED` omdat een voorwaarde nog ontbreekt (zie de kolom *Blokkade*). Een status wordt pas `PASS` of `FAIL` met ingevulde uitvoering en bewijs.
 
 
 
@@ -22,17 +22,17 @@ de overige staan op `BLOCKED` omdat een voorwaarde nog ontbreekt (zie de kolom *
 | ID | Type | Minimale test (opdracht §7) | Matrixregels | Status | Blokkade |
 | --- | --- | --- | --- | --- | --- |
 | `PVE-01` | resource | de drie VM's blijven samen binnen CPU-, RAM- en diskbudget | n.v.t. | `BLOCKED` | enkel statische meting gedaan (04-12-2026); meting onder belasting vereist draaiende diensten, zie `resource-budget.md` §5 |
-| `SEC-01` | negatief | Guest bereikt geen interne of managementzone | F21, F21b | `BLOCKED` | firewall (mijlpaal 4) en backends nog niet aanwezig |
-| `SEC-02` | negatief | Staff of playtester kan geen beheerinterface bereiken | F21b, F22 | `BLOCKED` | firewall, Tailscale-policy en dashboards nog niet aanwezig |
+| `SEC-01` | negatief | Guest bereikt geen interne of managementzone | F21, F21b | `BLOCKED` | nog niet uitgevoerd; voorwaarden aanwezig (firewall en backends bestaan) |
+| `SEC-02` | negatief | Staff of playtester kan geen beheerinterface bereiken | F21b, F22 | `BLOCKED` | nog niet uitgevoerd; voorwaarden aanwezig; SSH met tweede sleutel ⏳ |
 | `MGT-01` | positief | een IT-beheerder bereikt de bedoelde VM via SSH | F23 | `PASS` | uitgevoerd 06-12-2026, zie §4 |
 | `VPN-01` | positief | media-user bereikt Jellyfin extern via Traefik over Tailscale en moet nog altijd via Authentik | F04 | `PASS` | n.v.t. (zie §4) |
-| `VPN-02` | positief | playtester bereikt de Tailscale-node van `game01` op TCP/25565 | F17 | `PASS` | n.v.t. (zie §4); join met Minecraft-client via Tailscale en whitelist onder `MC-01` ⏳ |
+| `VPN-02` | positief | playtester bereikt de Tailscale-node van `game01` op TCP/25565 | F17 | `PASS` | n.v.t. (zie §4); join met Minecraft-client via Tailscale onder `MC-01` |
 | `VPN-03` | negatief | media-only gebruiker bereikt Minecraft niet | F19 | `PASS` | n.v.t. (zie §4); testidentiteit is een gewone tailnetgebruiker, aparte media-only-identiteit volgt met Authentik ⏳ |
 | `VPN-04` | gelaagd | playtester bereikt de proxy, maar Authentik weigert Jellyfin; SSH weigert zonder geldig account en sleutel | F07, F22 | `PASS` | n.v.t. (zie §4); SSH met tweede sleutel ⏳ (zie SEC-02) |
 | `DNS-01` | positief | Jellyfin, wereldkaart en Minecraft worden via Split DNS correct opgelost | F24 | `PASS` | uitgevoerd 06-12-2026, zie §4 |
-| `PRX-01` | positief | Traefik routeert Jellyfin, Authentik, admin, uitnodiging en wereldkaart correct | F04, F05, F08 | `BLOCKED` | Traefik en backends ontbreken |
+| `PRX-01` | positief | Traefik routeert Jellyfin, Authentik, admin, uitnodiging en wereldkaart correct | F04, F05, F08 | `BLOCKED` | nog niet als geheel uitgevoerd; routes zijn deels bewezen in WEB-01, JEL-01, IAM-01, MAP-01`` |
 | `PRX-02` | negatief | Jellyfin-poort `8096` is niet rechtstreeks bereikbaar voor eindgebruikers | F06 | `PASS` | uitgevoerd 06-12-2026, zie §4 |
-| `PRX-03` | negatief | database-, uitnodigings- en kaartbackendpoorten en het Traefik-dashboard zijn niet breed bereikbaar | F09, F10, F12 | `BLOCKED` | backends, Compose-binding en firewall ontbreken |
+| `PRX-03` | negatief | database-, uitnodigings- en kaartbackendpoorten en het Traefik-dashboard zijn niet breed bereikbaar | F09, F10, F12 | `BLOCKED` | nog niet uitgevoerd; backends en Compose-binding bestaan nu |
 | `WEB-01` | positief | de uitnodigingspagina is zonder login bereikbaar vanaf de afgesproken lokale labzijde en via Tailscale | F01 | `PASS` | uitgevoerd 07-12-2026, zie §4; test met een gewone tailnetgebruiker op het testlaptop ⏳ |
 | `WEB-02` | segmentatie | de uitnodigingspagina draait op `media01` en alleen `edge01` bereikt haar backendpoort | F02 | `PASS` | uitgevoerd 07-12-2026, zie §4 |
 | `JEL-01` | positief | toegelaten gebruiker meldt aan via OIDC en speelt een testbestand af | F04, F25 | `PASS` | n.v.t. (zie §4); Tailscale-pad onder `VPN-01`  |
@@ -41,16 +41,16 @@ de overige staan op `BLOCKED` omdat een voorwaarde nog ontbreekt (zie de kolom *
 | `IAM-02` | negatief | zelf aangeleverde identity-header omzeilt forward auth niet | F13 | `PASS` | n.v.t. (zie §4) |
 | `IAM-03` | enrollment | een geldige, tijdsgebonden uitnodiging maakt een account in `pp-pending-players` | F03 | `PASS` | n.v.t. (zie §4) |
 | `IAM-04` | negatief | een ongeldige, verlopen of hergebruikte uitnodiging wordt geweigerd | F03 | `PASS` | n.v.t. (zie §4) |
-| `IAM-05` | least privilege | een pending account krijgt geen Jellyfin-, kaart-, Minecraft- of beheerrechten | n.v.t. (aanvullende regel) | `BLOCKED` | deelbewijs: dashboard leeg, admin en kaart geweigerd (§4); Jellyfin en Minecraft volgen ⏳ |
-| `IAM-06` | lifecycle | goedkeuring en offboarding wijzigen alleen de bedoelde groeps-, VPN- en whitelistrechten | n.v.t. | `PASS` | Authentik, Tailscale en whitelist ontbreken; zie `docs/access/enrollment-lifecycle.md` |
+| `IAM-05` | least privilege | een pending account krijgt geen Jellyfin-, kaart-, Minecraft- of beheerrechten | n.v.t. (aanvullende regel) | `PASS` | n.v.t. (zie §4) |
+| `IAM-06` | lifecycle | goedkeuring en offboarding wijzigen alleen de bedoelde groeps-, VPN- en whitelistrechten | n.v.t. | `PASS` | n.v.t. (zie §4); zie `docs/access/enrollment-lifecycle.md` |
 | `MAP-01` | positief | een lid van `pp-map-viewers` kan via Traefik de gegenereerde kaart op `game01` bekijken | F14 | `PASS` | n.v.t. (zie §4); Tailscale-pad onder `VPN-01` |
 | `MAP-02` | negatief | een aangemelde gebruiker zonder `pp-map-viewers` wordt geweigerd | F16 | `PASS` | n.v.t. (zie §4) |
 | `MAP-03` | segmentatie | de kaartbackend op `game01` is niet rechtstreeks bereikbaar en vertrouwt geen aangeleverde identity-header | F13, F15 | `PASS` | n.v.t. (zie §4) |
-| `FAIL-01` | uitval | nieuwe Jellyfin-login, adminapp en wereldkaart reageren veilig bij IdP/outpost-uitval; de publieke uitnodigingspagina blijft statisch bereikbaar | F01, F25 | `BLOCKED` | alle onderliggende diensten ontbreken |
-| `MC-01` | positief | toegelaten en gewhiteliste playtester kan de Minecraft-server joinen | F17, F18 | `BLOCKED` | lokale join bewezen (§4, overige metingen); join via Tailscale en whitelist-weigering ⏳ |
+| `FAIL-01` | uitval | nieuwe Jellyfin-login, adminapp en wereldkaart reageren veilig bij IdP/outpost-uitval; de publieke uitnodigingspagina blijft statisch bereikbaar | F01, F25 | `BLOCKED` | nog niet uitgevoerd; Authentik en outpost draaien |
+| `MC-01` | positief | toegelaten en gewhiteliste playtester kan de Minecraft-server joinen | F17, F18 | `PASS` | n.v.t. (zie §4) |
 | `MC-02` | negatief | niet-toegelaten externe gebruiker bereikt Minecraft niet via Tailscale en RCON is niet bereikbaar | F19, F20 | `PASS` | n.v.t. (zie §4) |
 
-Tellers: 28 tests, 21 `PASS`, 0 `FAIL`, 7 `BLOCKED`.
+Tellers: 28 tests, 22 `PASS`, 0 `FAIL`, 6 `BLOCKED`.
 
 
 
@@ -156,7 +156,7 @@ Afbakening: de Jellyfin-loginpagina zelf is zonder Authentik te openen, omdat de
 | Bewijs (beknopt, geredigeerd) | `100.85.34.87  25565  True`; in dezelfde sessie `100.85.34.87  22  False` (SSH blijft dicht voor de playtester) |
 | Issue bij afwijking | n.v.t. |
 
-Afbakening: dit bewijst het netwerkpad op TCP-niveau. Een echte join met een Minecraft-client via Tailscale en de whitelist-controle horen bij `MC-01` (⏳).
+Afbakening: dit bewijst het netwerkpad op TCP-niveau. De echte join met een Minecraft-client via Tailscale en de whitelist-controle staan onder `MC-01`.
 
 #### VPN-03
 
@@ -221,6 +221,22 @@ Afbakening: dit bewijst naamresolutie, niet de bereikbaarheid van Jellyfin of de
 | Issue bij afwijking | n.v.t. Eerste poging (zonder `ct direction original`) blokkeerde ook `edge01`, omdat de regel de antwoordpakketten (bron: container) trof; opgelost en opnieuw getest |
 
 Afbakening: dit bewijst de weigering vanaf het labnetwerk en de toegang voor `edge01`. Tailscale-pad: op het testtoestel (gewone tailnetgebruiker) geeft `Test-NetConnection 100.96.132.20 -Port 8096` `TcpTestSucceeded: False`; het pakket vertrekt via het Wi-Fi-interface omdat `media01` voor die identiteit niet zichtbaar is (geen grant naar `tag:media`).
+
+#### MC-01
+
+| Veld | Waarde |
+| --- | --- |
+| Test-ID | `MC-01` |
+| Datum en uitvoerder | 07-12-2026, ±23:00–23:15, Hengda Lin |
+| Precondities en identiteit | Testaccount (tweede tailnetaccount) in `group:minecraft`, aangemeld op de testlaptop buiten het labnetwerk. Eén gewhiteliste speler in `whitelist.json`. Minecraft Java-client en server op versie 26.3, `ONLINE_MODE` aan. |
+| Concrete actie | 1) `tailscale status` en `Test-NetConnection 100.85.34.87 -Port 25565` op de laptop. 2) Joinen op `100.85.34.87:25565` met de gewhitelist speler. 3) Op `game01` het aantal joinregels tellen en het bronadres van de verbinding uit de log halen, zonder spelersnaam. 4) Vanaf dezelfde laptop (zelfde Tailscale-pad) joinen met een tweede Minecraft-account dat niet op de whitelist staat. |
+| Verwacht resultaat | `game01` zichtbaar, poort bereikbaar, join lukt voor de gewhiteliste speler en het bronadres is het Tailscale-adres van de laptop. Het niet-gewhiteliste account wordt door de server geweigerd. |
+| Werkelijk resultaat | `game01` stond in `tailscale status`; `TcpTestSucceeded : True` via interface `Tailscale`, bronadres `100.119.48.15`. De join lukte. De serverlog telde `1` join sinds de laatste herstart, met bronadres `[/100.119.48.15:`. Het tweede account kreeg in de client "Failed to connect to the server: You are not white-listed on this server!". |
+| Status | `PASS` |
+| Bewijs (beknopt, geredigeerd) | `100.85.34.87  25565  True` (interface `Tailscale`); `grep -c "joined the game"` → `1`; bronadres in de log `[/100.119.48.15:`; `docs/screenshots/Minecraft_MC-01_NOT_WHITELISTED.png` (weigeringsmelding). Vóór het toevoegen aan de groep: `game01` onzichtbaar en poort `False` (zie ook `MC-02`). Geen spelersnaam of UUID in het bewijs. |
+| Issue bij afwijking | n.v.t. |
+
+Afbakening: de weigering is gemeten met één tweede (alt-)account op hetzelfde open netwerkpad; de weigeringsregel uit de serverlog is niet apart vastgelegd, om geen spelersnamen in het bewijs te krijgen. Zo is de whitelist als tweede controle naast Tailscale bewezen, niet enkel via configuratie (`IAM-06`).
 
 
 #### MC-02
@@ -333,10 +349,10 @@ Afbakening: de goedkeuring (verplaatsen naar `pp-playtesters`, Tailscale-groep e
 
 Afbakening: een gebruikte uitnodiging wordt bij single use verwijderd, daarom is "hergebruikt" van buiten niet te onderscheiden van "onbekend". Dat is het bedoelde gedrag.
 
-### IAM-05: nieuwe speler zonder goedkeuring krijgt nergens toegang
+#### IAM-05: nieuwe speler zonder goedkeuring krijgt nergens toegang
 
 | Veld | Waarde |
-|---|---|
+| --- | --- |
 | Test-ID | `IAM-05` |
 | Datum en uitvoerder | 07-12-2026, ±21:50–21:55, Hengda Lin |
 | Precondities en identiteit | Account `pp-newplayer` is enkel lid van `pp-pending-players`. Het heeft geen lidmaatschap van `pp-media-users` of `pp-playtesters`. Test vanaf de beheer-pc via de labroute (`jellyfin.pixelpeak.test` → `10.20.27.181`). |
@@ -348,14 +364,14 @@ Afbakening: een gebruikte uitnodiging wordt bij single use verwijderd, daarom is
 | Issue bij afwijking | n.v.t. |
 
 **Afbakening:**
-- Het Minecraft-deel bewijst enkel dat de whitelist niet is gegroeid. Het aantal `1` komt overeen met de ene bestaande speler. Er is geen echte joinpoging van `pp-newplayer` gedaan, want dat vraagt een Minecraft-profiel en Tailscale-toegang. De joinweigering wordt onder `MC-01` ⏳ getest.
+- Het Minecraft-deel bewijst enkel dat de whitelist niet is gegroeid. Het aantal `1` komt overeen met de ene bestaande speler. Er is geen echte joinpoging van `pp-newplayer` gedaan, want dat vraagt een Minecraft-profiel en Tailscale-toegang. Een joinpoging met een niet-gewhitelist account is gemeten onder MC-01 (met een alt-account), niet met pp-newplayer zelf.
 - Dat `pp-newplayer` geen Tailscale-identiteit heeft, is een ontwerpkeuze (een Authentik-account is geen tailnetaccount) en geen meting.
 - De Jellyfin-gebruikerslijst is read-only uit de SQLite-database gelezen.
 
-### IAM-06: goedkeuren en offboarden wijzigen enkel de bedoelde rechten
+#### IAM-06: goedkeuren en offboarden wijzigen enkel de bedoelde rechten
 
 | Veld | Waarde |
-|---|---|
+| --- | --- |
 | Test-ID | `IAM-06` |
 | Datum en uitvoerder | 07-12-2026, ±22:05–22:50, Hengda Lin |
 | Precondities en identiteit | Account `pp-newplayer` zit enkel in `pp-pending-players`. In Tailscale is `group:minecraft` leeg: het testaccount (een tweede gewoon tailnetaccount) is hiervoor bewust uit de groep gehaald om een schone beginstand te krijgen (voorbereiding, geen resultaat). De Minecraft-whitelist bevat één bestaande testspeler. Uitvoering in de Authentik-adminconsole, de Tailscale-console en op `game01`. |
@@ -375,7 +391,7 @@ Afbakening: een gebruikte uitnodiging wordt bij single use verwijderd, daarom is
 **Afbakening:**
 - Goedkeuren en offboarden zijn drie losse handelingen in drie systemen (Authentik, Tailscale, whitelist). Niets koppelt ze automatisch; automatisering is niet gebouwd (⏳).
 - Whitelist: er is geen RCON en geen console-pipe (bewust). Toevoegen gaat via `MC_WHITELIST` in `.env` plus herstart. De image voegt namen alleen samen met `whitelist.json`, dus verwijderen uit `.env` volstaat niet en vraagt een ingreep op het bestand. De telling `2` verscheen pas na een extra herstart. Waarom het eerst `1` bleef, is niet vastgesteld.
-- Het effect op de verbinding (het testaccount bereikt `game01:25565` wel of niet) is hier niet gemeten; dat hoort bij `MC-01` (⏳).
+- Het effect op de verbinding is niet in dezelfde sessie gemeten, maar wel op dezelfde manier getest: in de groep bereikt het account `game01:25565` (`VPN-02`, `MC-01`), buiten de groep niet (`VPN-03`, `MC-02`).
 - Een Authentik-account heeft geen Tailscale-identiteit; de koppeling gebeurt door de beheerder via het tweede testaccount.
 
 
@@ -496,4 +512,7 @@ Bewijs: `docs/screenshots/Authentik_pp-itadmin_ADMIN_ALLOWED.png`, `Authentik_pp
 
 De statische hostmeting voor `PVE-01` (04-12-2026, `docs/architecture/resource-budget.md` §5) is nog geen test onder belasting; `PVE-01` blijft `BLOCKED`.
 Op 06-12-2026 verbonden met een Minecraft Java-client (versie 26.3) via `10.20.27.183`; de wereld bleef behouden na `docker compose down` en `up -d`. Dat is lokaal bewijs voor `MC-01`, maar de test blijft `BLOCKED` tot de join via Tailscale en de whitelist-weigering getest zijn.
+Op 06-12-2026 verbonden met een Minecraft Java-client (versie 26.3) via `10.20.27.183`; de wereld bleef behouden na `docker compose down` en `up -d`. Dat is lokaal bewijs; de join via Tailscale en de weigering van een niet-gewhiteliste speler staan onder `MC-01` (`PASS`).
+
+
 
