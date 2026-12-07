@@ -77,9 +77,9 @@ Dit is het plan (⏳ nog niet uitgevoerd). Commando's en URL's worden bij uitvoe
 | `IAM-04` | ongeldige, verlopen en hergebruikte uitnodiging | elk van de drie proberen | alle drie geweigerd |
 | `IAM-05` | pending account | Jellyfin, kaart, Minecraft en beheer proberen | alles geweigerd |
 | `IAM-06` | testaccount | goedkeuren, daarna offboarden; groepen, Tailscale-groep en whitelist vergelijken vóór en na | enkel de bedoelde rechten veranderen |
-| `MAP-01` | lid van `pp-map-viewers` | `map.pixelpeak.test` openen | kaart zichtbaar |
-| `MAP-02` | aangemeld, zonder `pp-map-viewers` | zelfde URL | geweigerd |
-| `MAP-03` | bron anders dan `edge01` | `curl` naar `game01:8082`, ook met `X-Authentik-*`-header | geen toegang; header niet vertrouwd |
+| `MAP-01` | positief | een lid van `pp-map-viewers` kan via Traefik de gegenereerde kaart op `game01` bekijken | F14 | `PASS` | n.v.t. (zie §4); Tailscale-pad onder `VPN-01` ⏳ |
+| `MAP-02` | negatief | een aangemelde gebruiker zonder `pp-map-viewers` wordt geweigerd | F16 | `PASS` | n.v.t. (zie §4) |
+| `MAP-03` | segmentatie | de kaartbackend op `game01` is niet rechtstreeks bereikbaar en vertrouwt geen aangeleverde identity-header | F13, F15 | `PASS` | n.v.t. (zie §4) |
 | `FAIL-01` | Authentik/outpost gestopt (`docker stop`) | nieuwe Jellyfin-login, adminapp, kaart en join-pagina proberen | login, admin en kaart weigeren veilig; join-pagina blijft bereikbaar |
 | `MC-01` | gewhiteliste playtester in de Minecraft-groep | joinen op Minecraft | join lukt |
 | `MC-02` | niet-toegelaten externe gebruiker; poort 25575 | joinen via Tailscale; `nc` naar RCON | beide geweigerd |
@@ -311,6 +311,7 @@ Op 07-12-2026 (±18:12 tot 18:18, Hengda Lin) is met `pp-newplayer` (alleen `pp-
 | Werkelijk resultaat | de pagina "PixelPeak wereldkaart" met de hoogtekaart (625 chunks, momentopname van 07-12-2026 17:50) wordt getoond |
 | Status | `PASS` |
 | Bewijs (beknopt, geredigeerd) | `docs/screenshots/Authentik_pp-mapviewer_MAP_ALLOWED.png` (kaart, 19:05); identiteit in een nieuwe sessie van dezelfde gebruiker (19:18): `Authentik_pp-mapviewer_MAP_IDENTITY.png` (aanmelding als `pp-mapviewer`) en `Authentik_pp-mapviewer_MAP_DASHBOARD.png` (enkel `PixelPeak Map` beschikbaar, geen Jellyfin of beheer) |
+| Issue bij afwijking | n.v.t. |
 
 Opmerking: getest via de labroute; het Tailscale-pad komt aan bod in `VPN-01` ⏳.
 
@@ -349,7 +350,7 @@ Opmerking: een `curl` op `game01` zelf geeft `200`; lokaal verkeer loopt niet do
 
 #### Tussentijds bewijs forward auth (voorbereiding op `MAP-01`, `MAP-02`, `IAM-02`)
 
-Op 07-12-2026 (±00:50 tot 01:00, Hengda Lin) is de forward auth van Traefik met Authentik getest op `map.pixelpeak.test`, met `whoami` (`pp-whoami`, geen gepubliceerde poort, alleen bereikbaar vanuit Traefik) als tijdelijke stand-in voor de kaartservice. De tests blijven `BLOCKED` tot de echte kaartservice op `game01` draait (⏳).
+Op 07-12-2026 (±00:50 tot 01:00, Hengda Lin) is de forward auth van Traefik met Authentik getest op `map.pixelpeak.test`, met `whoami` (`pp-whoami`, geen gepubliceerde poort, alleen bereikbaar vanuit Traefik) als tijdelijke stand-in voor de kaartservice. Dit was de voorloper van `MAP-01`, `MAP-02` en `IAM-02`; vervangen door de uitvoeringen hierboven (07-12-2026, met de echte kaartservice).
 
 | Identiteit | Actie | Resultaat |
 | --- | --- | --- |
@@ -358,7 +359,7 @@ Op 07-12-2026 (±00:50 tot 01:00, Hengda Lin) is de forward auth van Traefik met
 | `pp-mapviewer` (lid van `pp-map-viewers`) | `http://map.pixelpeak.test/` in de browser na inloggen | backend bereikt; `X-Authentik-Username: pp-mapviewer` en `X-Authentik-Groups: pp-map-viewers` komen door |
 | `pp-mediauser` (niet in `pp-map-viewers`) | zelfde URL na inloggen | Authentik toont "Permission denied", backend niet bereikt |
 
-Bewijs: `docs/screenshots/Authentik_pp-mapviewer_PERMISSION_ALLOWED.png` en `docs/screenshots/Authentik_pp-mediauser_PERMISSION_DENIED.png.png` (sessiecookie en uid geredigeerd). Het weigeren gebeurt in Authentik, vóór de backend. ⏳ Herhalen met de echte kaart en met de adminapp (`IAM-02` vraagt ook dat de adminapp geen identiteit toont).
+Bewijs: `docs/screenshots/Authentik_pp-mapviewer_PERMISSION_ALLOWED.png` en `docs/screenshots/Authentik_pp-mediauser_PERMISSION_DENIED.png` (sessiecookie en uid geredigeerd). Het weigeren gebeurt in Authentik, vóór de backend. ⏳ Herhalen met de echte kaart en met de adminapp (`IAM-02` vraagt ook dat de adminapp geen identiteit toont).
 
 ### Tussentijds bewijs adminapp achter Authentik (07-12-2026)
 
