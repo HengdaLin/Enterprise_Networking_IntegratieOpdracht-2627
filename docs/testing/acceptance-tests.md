@@ -2,8 +2,8 @@
 
 **Laatst bijgewerkt:** 07-12-2026 
 **Status:** testmatrix opgesteld (28 verplichte tests uit de opdracht, §7). 
-22 tests zijn uitgevoerd (`MGT-01`, `VPN-01`, `VPN-02`, `VPN-03`, `VPN-04`, `DNS-01`, `PRX-02`, `WEB-01`, `WEB-02`, `JEL-01`, `JEL-02`, `IAM-01`, `IAM-02`, `IAM-03`, `IAM-04`, `IAM-05`, `IAM-06`, `MAP-01`, `MAP-02`, `MAP-03`, `MC-01`, `MC-02`: `PASS`). 
-De overige 6 (`PVE-01`, `SEC-01`, `SEC-02`, `PRX-01`, `PRX-03`, `FAIL-01`) staan op `BLOCKED`: ze zijn nog niet uitgevoerd (zie de kolom *Blokkade*). Een status wordt pas `PASS` of `FAIL` met ingevulde uitvoering en bewijs.
+23 tests zijn uitgevoerd (`MGT-01`, `VPN-01`, `VPN-02`, `VPN-03`, `VPN-04`, `DNS-01`, `PRX-02`, `WEB-01`, `WEB-02`, `JEL-01`, `JEL-02`, `IAM-01`, `IAM-02`, `IAM-03`, `IAM-04`, `IAM-05`, `IAM-06`, `MAP-01`, `MAP-02`, `MAP-03`, `MC-01`, `MC-02`, `PRX-03` : `PASS`). 
+De overige 5 (`PVE-01`, `SEC-01`, `SEC-02`, `PRX-01`, `FAIL-01`) staan op `BLOCKED`: ze zijn nog niet uitgevoerd (zie de kolom *Blokkade*). Een status wordt pas `PASS` of `FAIL` met ingevulde uitvoering en bewijs.
 
 
 
@@ -32,7 +32,7 @@ De overige 6 (`PVE-01`, `SEC-01`, `SEC-02`, `PRX-01`, `PRX-03`, `FAIL-01`) staan
 | `DNS-01` | positief | Jellyfin, wereldkaart en Minecraft worden via Split DNS correct opgelost | F24 | `PASS` | uitgevoerd 06-12-2026, zie §4 |
 | `PRX-01` | positief | Traefik routeert Jellyfin, Authentik, admin, uitnodiging en wereldkaart correct | F04, F05, F08 | `BLOCKED` | nog niet als geheel uitgevoerd; routes zijn deels bewezen in WEB-01, JEL-01, IAM-01, MAP-01`` |
 | `PRX-02` | negatief | Jellyfin-poort `8096` is niet rechtstreeks bereikbaar voor eindgebruikers | F06 | `PASS` | uitgevoerd 06-12-2026, zie §4 |
-| `PRX-03` | negatief | database-, uitnodigings- en kaartbackendpoorten en het Traefik-dashboard zijn niet breed bereikbaar | F09, F10, F12 | `BLOCKED` | nog niet uitgevoerd; backends en Compose-binding bestaan nu |
+| `PRX-03` | negatief | database-, uitnodigings- en kaartbackendpoorten en het Traefik-dashboard zijn niet breed bereikbaar | F09, F10, F12 | `PASS` | n.v.t. (zie §4) |
 | `WEB-01` | positief | de uitnodigingspagina is zonder login bereikbaar vanaf de afgesproken lokale labzijde en via Tailscale | F01 | `PASS` | uitgevoerd 07-12-2026, zie §4; test met een gewone tailnetgebruiker op het testlaptop ⏳ |
 | `WEB-02` | segmentatie | de uitnodigingspagina draait op `media01` en alleen `edge01` bereikt haar backendpoort | F02 | `PASS` | uitgevoerd 07-12-2026, zie §4 |
 | `JEL-01` | positief | toegelaten gebruiker meldt aan via OIDC en speelt een testbestand af | F04, F25 | `PASS` | n.v.t. (zie §4); Tailscale-pad onder `VPN-01`  |
@@ -50,7 +50,7 @@ De overige 6 (`PVE-01`, `SEC-01`, `SEC-02`, `PRX-01`, `PRX-03`, `FAIL-01`) staan
 | `MC-01` | positief | toegelaten en gewhiteliste playtester kan de Minecraft-server joinen | F17, F18 | `PASS` | n.v.t. (zie §4) |
 | `MC-02` | negatief | niet-toegelaten externe gebruiker bereikt Minecraft niet via Tailscale en RCON is niet bereikbaar | F19, F20 | `PASS` | n.v.t. (zie §4) |
 
-Tellers: 28 tests, 22 `PASS`, 0 `FAIL`, 6 `BLOCKED`.
+Tellers: 28 tests, 23 `PASS`, 0 `FAIL`, 5 `BLOCKED`.
 
 
 
@@ -222,6 +222,24 @@ Afbakening: dit bewijst naamresolutie, niet de bereikbaarheid van Jellyfin of de
 
 Afbakening: dit bewijst de weigering vanaf het labnetwerk en de toegang voor `edge01`. Tailscale-pad: op het testtoestel (gewone tailnetgebruiker) geeft `Test-NetConnection 100.96.132.20 -Port 8096` `TcpTestSucceeded: False`; het pakket vertrekt via het Wi-Fi-interface omdat `media01` voor die identiteit niet zichtbaar is (geen grant naar `tag:media`).
 
+#### PRX-03
+
+| Veld | Waarde |
+| --- | --- |
+| Test-ID | `PRX-03` |
+| Datum en uitvoerder | 07-12-2026, ±23:45 tot 23:53, Hengda Lin |
+| Precondities en identiteit | `forward`-regels op `media01` voor 8080, 8081, 8096 en 9000 en op `game01` voor 8082, telkens enkel bron `edge01`; PostgreSQL zonder gepubliceerde poort; Traefik met `--api.dashboard=false` en `--api.insecure=false`, enkel poort 80 gepubliceerd. Bronnen: werkstation (lab, `10.21.2.100`), `game01` en `edge01` (de enige toegestane bron). |
+| Concrete actie | A) vanaf het werkstation `Test-NetConnection` naar `10.20.27.182` op 5432, 8080, 8081, 8096, 9000, naar `10.20.27.183:8082` en `10.20.27.181:8080`, en `curl.exe` naar `/dashboard/` en `/api/rawdata` op `10.20.27.181`. B) vanaf `edge01` dezelfde poorten van `media01` en `game01:8082` met `/dev/tcp`. C) vanaf `game01` de poorten van `media01`. D) `ss -tlnp` op `media01`. |
+| Verwacht resultaat | A en C: alles geweigerd; dashboard en API niet bereikbaar. B: enkel `edge01` bereikt 8080, 8081, 8096, 9000 en `game01:8082`; 5432 bereikt niemand. D: 5432 luistert niet op het VM-adres. |
+| Werkelijk resultaat | A: alle zeven poorten `False`; `/dashboard/` en `/api/rawdata` geven `404`. B: `8080`, `8081`, `8096`, `9000` en `game01:8082` `OPEN`, `5432` `DICHT`. C: alle vijf `DICHT`. D: vier luisterpoorten op `10.20.27.182`, geen regel voor 5432. |
+| Status | `PASS` |
+| Bewijs (beknopt, geredigeerd) | `media01:5432 False`, `media01:8080 False`, `media01:8081 False`, `media01:8096 False`, `media01:9000 False`, `game01:8082 False`, `edge01:8080 False`, `dashboard: 404`, `api: 404` (werkstation); `media01:8080 OPEN`, `8081 OPEN`, `8096 OPEN`, `9000 OPEN`, `5432 DICHT`, `game01:8082 OPEN` (`edge01`); alle `DICHT` (`game01`); `ss`: `10.20.27.182:9000`, `:8080`, `:8081`, `:8096`. |
+| Issue bij afwijking | n.v.t. |
+
+Afbakening: getest vanuit het labnetwerk en vanaf de interne VM's. Het Tailscale-pad is hier niet apart gemeten: `media01` is voor een gewone tailnetgebruiker niet zichtbaar (`VPN-01`) en voor `game01` bestaat enkel een grant op poort 25565 voor `group:minecraft` (`VPN-02`). De `404` voor het dashboard bewijst dat Traefik er geen route voor heeft; dat de dashboardfunctie uit staat blijkt uit de compose (`--api.dashboard=false`, `--api.insecure=false`).
+
+
+
 #### MC-01
 
 | Veld | Waarde |
@@ -285,7 +303,7 @@ Afbakening: getest met het beheerwerkstation via beide adressen. De test met een
 | Bewijs (beknopt, geredigeerd) | `pp-join-page 10.20.27.182:8081->8080/tcp`; `ss`: `10.20.27.182:8081` luistert; werkstation `000`; `game01 naar media01:8081 = 000`; `edge01` `200`; `nft list chain inet pixelpeak forward` toont 8 regels met `proto-dst` |
 | Issue bij afwijking | n.v.t. |
 
-Afbakening: dit bewijst de beperking van de uitnodigingsbackend. Poort 5432 van PostgreSQL is niet gepubliceerd (`Test-NetConnection 10.20.27.182 -Port 5432` geeft `False`); de volledige `PRX-03` blijft `BLOCKED` tot de kaartbackend (8082) en de adminapp-route bestaan (⏳).
+Afbakening: dit bewijst de beperking van de uitnodigingsbackend. Poort 5432 van PostgreSQL is niet gepubliceerd (`Test-NetConnection 10.20.27.182 -Port 5432` geeft `False`); `BLOCKED` tot de kaartbackend (8082) en de adminapp-route bestaan (⏳).
 
 #### IAM-01
 
