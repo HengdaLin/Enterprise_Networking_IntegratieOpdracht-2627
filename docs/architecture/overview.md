@@ -104,12 +104,12 @@ Een tailnetlid is geen geauthenticeerde gebruiker: de proxy laat hem door, maar 
 
 | Keuze | Reden | Alternatief | Besluitnotitie |
 | --- | --- | --- | --- |
-| VM's vanaf ISO installeren, handmatig configureren | drie VM's, elke stap controleerbaar | cloud-init-template | ⏳ `decisions/` |
-| Traefik met file provider | backends staan op andere VM's, de Docker-provider werkt enkel lokaal | Docker-provider | ⏳ `decisions/` |
-| Authentik op `media01` | de opdracht plaatst Authentik, PostgreSQL en worker op `media01` (§5.1); of het RAM-budget (5,5 GiB) volstaat naast Jellyfin is nog niet gemeten (⏳ `PVE-01`) | aparte identiteits-VM, valt buiten de verplichte VM-indeling | ⏳ `decisions/` |
+| VM's vanaf ISO installeren, handmatig configureren | drie VM's, elke stap controleerbaar | cloud-init-template | `decisions/0001-vm-installatie-vanaf-iso.md` |
+| Traefik met file provider | backends staan op andere VM's, de Docker-provider werkt enkel lokaal | Docker-provider | `decisions/0005-traefik-met-file-provider.md` |
+| Authentik op `media01` | de opdracht plaatst Authentik, PostgreSQL en worker op `media01` (§5.1); het RAM-budget (5,5 GiB) volstaat naast Jellyfin volgens `PVE-01` (08-12-2026: circa 1,5 GB in gebruik in rust, geen swap) | aparte identiteits-VM, valt buiten de verplichte VM-indeling | `decisions/0006-authentik-op-media01-met-ingebouwde-outpost.md` |
 | `nftables` op de VM's | pakket beschikbaar in Debian (✅ `nftables` 1.1.3, 06-12-2026); `DOCKER-USER` voor Docker-poorten | `ufw` | `decisions/0003-nftables-als-hostfirewall.md` |
-| Traefik enkel op HTTP (poort 80) | lab met `.test`-domeinen; TLS is een uitbreiding | TLS met interne CA | ⏳ `decisions/` |
-| Jellyfin via OIDC en niet via forward auth | de opdracht schrijft OIDC voor (§6.8, door de docent goedgekeurde SSO/OIDC-plugin); forward auth is hier geen alternatief | forward auth (alleen voor adminapp en kaart) | ⏳ `decisions/` |
+| Traefik enkel op HTTP (poort 80) | lab met `.test`-domeinen; TLS is een uitbreiding | TLS met interne CA | `decisions/0007-http-zonder-tls-in-het-lab.md` |
+| Jellyfin via OIDC en niet via forward auth | de opdracht schrijft OIDC voor (§6.8, door de docent goedgekeurde SSO/OIDC-plugin); forward auth is hier geen alternatief | forward auth (alleen voor adminapp en kaart) | `decisions/0008-jellyfin-oidc-met-sso-plugin-en-autorisatie-in-authentik.md` |
 
 ## 6. Resterende risico's en productieverbeteringen
 

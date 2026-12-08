@@ -15,4 +15,4 @@ Een statisch bestand `/etc/resolv.conf` met `nameserver 10.20.0.1` (de labgatewa
 ## Gevolgen
 - Eenvoudig en controleerbaar.
 - ⏳ Tailscale (mijlpaal 5) en Split DNS naar `edge01` (mijlpaal 6) kunnen `/etc/resolv.conf` wijzigen. Controleren of dat gebeurt en dit besluit dan herzien.
-- ⏳ De labgateway `10.20.0.1` kent `.test`-namen waarschijnlijk niet; dat raakt de OIDC-stroom F25 in `docs/network/zones-access-matrix.md`.
+- De labgateway `10.20.0.1` kent `.test`-namen niet: de Jellyfin-container kon `auth.pixelpeak.test` niet oplossen (F25, R14). Opgelost met `extra_hosts` in `media01/jellyfin/compose.yml` (commit `428dcee`); de statische `resolv.conf` van de VM zelf blijft ongewijzigd.

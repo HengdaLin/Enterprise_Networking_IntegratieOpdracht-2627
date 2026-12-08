@@ -15,7 +15,7 @@
 | Wijzigingen | vooraf snapshot (`baseline-docker`), een open sessie als vangnet, syntaxcontrole, tijdelijke activatie met rollback-timer, positieve én negatieve test, daarna vastleggen in logboek en Git | ✅ toegepast bij SSH en firewall |
 | Noodpad | Proxmox-console van de VM en snapshot `baseline-docker` | ✅ snapshots bestaan (06-12-2026) |
 | Proxmox-host | beheer als root op `10.20.27.9`; firewall staat uit; beslissing over F21b is bewust uitgesteld | ⏳ open, zie R06 en F21b |
-| Beheer via Tailscale | enkel `autogroup:admin`, TCP 22, en op de VM enkel vanaf het beheertoestel (`100.124.14.97` op `tailscale0`) | getest op 06-12-2026 (runbook §15.4, meting 9 t/m 11); ⏳ negatieve test met tweede identiteit |
+| Beheer via Tailscale | enkel `autogroup:admin`, TCP 22, en op de VM enkel vanaf het beheertoestel (`100.124.14.97` op `tailscale0`) | getest op 06-12-2026 (runbook §15.4, meting 9 t/m 11); negatieve test met een tweede sleutel: `VPN-04` (`PASS`) |
 | Secrets | geen secrets, tokens, uitnodigingslinks of volledige sleutelvingerafdrukken in Git of documentatie | ✅ afspraak, gecontroleerd per commit (⏳ vaste controle) |
 
 ## 2. Loggingafspraken
@@ -29,18 +29,18 @@
 | SSH | geslaagde logins (`Accepted publickey … from <ip>`) en geweigerde pogingen (`User root … not allowed because not listed in AllowUsers`, 06-12-2026 17:12:21) staan in het journal (`journalctl -u ssh`) | ✅ gezien op `edge01`; ⏳ op `media01` en `game01` |
 | Firewall | geweigerde `INPUT`-pakketten met prefix `nft-drop-in:`, maximaal 5 per minuut (`limit rate`) en broadcastruis niet gelogd | ✅ gezien in het kernellog (`journalctl -k`) |
 | Containers | Docker-containerlogs en een limiet op hun grootte | ⏳ bij de Compose-bestanden |
-| Traefik, Authentik | toegangs- en auditlogs (Authentik-events) | ⏳ mijlpalen 8 en 9 |
+| Traefik, Authentik | toegangs- en auditlogs (Authentik-events) | ✅ Traefik-accesslog op stdout (`docker logs pp-traefik`) en Authentik-logs zijn gebruikt in het incidentrapport; ⏳ de Authentik-events (audit) zijn niet systematisch nagekeken |
 | Centraal | geen centrale logging of monitoring | risico R05, aanvaard in het lab |
 
 ## 3. Bewijs in de testdocumentatie
 
 - Bewijs in `docs/testing/acceptance-tests.md` is beknopt en geredigeerd: relevante regels met tijdstip en de identiteit, geen volledige logs en geen sleutelvingerafdrukken.
 - Een negatieve test noemt altijd ook de positieve controle (bijvoorbeeld ping slaagt terwijl poort 22 geweigerd wordt).
-- Verwijzingen: `MGT-01` (`PASS`), `SEC-01`, `SEC-02`, `VPN-04` (nog `BLOCKED`, gedeeltelijk voorbereid).
+- Verwijzingen: `MGT-01` (`PASS`), `SEC-01`, `SEC-02`, `VPN-04` (`PASS`), `SEC-01` (`FAIL`, issue #1).
 
 ## 4. Open punten
 
 1. Eigen limiet en bewaartermijn voor `journald` bepalen en instellen ⏳.
 2. SSH-logregels van geweigerde pogingen ook bevestigen op `media01` en `game01` ⏳.
-3. Logging per container (Docker) en voor Traefik en Authentik afspreken zodra die bestaan ⏳.
+3. Traefik en Authentik bestaan en hun logs zijn gebruikt (incidentrapport); een limiet op de grootte van containerlogs ⏳.
 4. Besluit over de Proxmox-firewall (F21b) en beheer via Tailscale ⏳.

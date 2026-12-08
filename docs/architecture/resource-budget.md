@@ -55,7 +55,7 @@ De eis (minstens 15 GB vrij op de Proxmox-host) is op 04-12-2026 gemeten gehaald
 - Geen applicatieworkloads of containers rechtstreeks op de Proxmox-host.
 - Geen geheugenovercommit die de Proxmox-host laat swappen.
 - Minstens 15 GB vrije schijfruimte op de Proxmox-host.
-- Geplande containerlimieten (nog niet ingesteld): Minecraft maximaal 2 GB Java-heap en 2,5 GB container-RAM, wereldkaartcontainer maximaal 256 MB RAM.
+- Containerlimieten (ingesteld, gemeten onder `PVE-01`, 08-12-2026): Minecraft 2,5 GiB container-RAM, wereldkaartcontainer 64 MiB (lager dan de geplande 256 MB), Jellyfin 1,5 GiB, Authentik server, worker en PostgreSQL 1 GiB, 768 MiB en 512 MiB. De Java-heap van Minecraft is hier niet apart nagekeken ⏳.
 
 ## 5. Metingen (`PVE-01`)
 
@@ -63,10 +63,16 @@ De eis (minstens 15 GB vrij op de Proxmox-host) is op 04-12-2026 gemeten gehaald
 | --- | --- | --- | ---: | ---: | ---: | ---: | --- |
 | 29-11-2026 | Hengda Lin | host in rust, nog geen VM's | ±1,2 % | 2,89 GiB | 0 | ≈ 66 GiB | screenshot Summary |
 | 04-12-2026 | Hengda Lin | drie VM's actief, nog geen applicatiecontainers (⏳ bevestigen) | 3 % | 4,98 GiB volgens GUI; `free -h`: 5,2 Gi gebruikt, 9,4 Gi beschikbaar | 0 (`swapon --show` leeg) | 56,1 G (`zpool list`) | Datacenter Summary, `free -h` |
-| ⏳ | | Jellyfin speelt testbestand af | | | | | |
-| ⏳ | | Minecraft met verbonden spelers | | | | | |
-| ⏳ | | Authentik-login en forward auth | | | | | |
+| 08-12-2026 | Hengda Lin | Jellyfin: direct play van het testbestand, twee keer (`vmstat 5 8`) | idle minimaal 38 % | circa 2,6 GiB vrij, stabiel | `si`/`so` 0 / 0 | 46 GB (`df -h /`) | `PVE-01`, `Proxmox_PVE-01_LOAD_JELLYFIN_VMSTAT.png` |
+| 08-12-2026 | Hengda Lin | Minecraft: rondlopen en chunks genereren (`vmstat 5 14`, `top`) | idle minimaal 59 %; `game01` piekte op 167 % van 200 % | circa 2,6 GiB vrij, stabiel | `si`/`so` 0 / 0 | 46 GB | `PVE-01`, `Proxmox_PVE-01_LOAD_MINECRAFT_VMSTAT_TOP.png` |
+| 08-12-2026 | Hengda Lin | Authentik in rust (`docker stats`): server 271, worker 142, PostgreSQL 88 MiB | n.v.t. | n.v.t. | 0 | 46 GB | `PVE-01`; een login onder belasting is niet apart gemeten ⏳ |
 
 ## 6. Conclusie (`PVE-01`)
 
-Status: **BLOCKED**, nog niet gemeten onder belasting. Conclusie en resterende risico's: ⏳ invullen na de metingen.
+Status: **`PASS`** (uitgevoerd 08-12-2026, details in `docs/testing/acceptance-tests.md`).
+
+De drie VM's blijven samen binnen 5 vCPU, 10752 MB RAM en 50 GB schijf; de host swapt niet en heeft circa 2,6 GiB geheugen beschikbaar onder belasting. Afbakening en resterende risico's:
+
+- Minecraft en Jellyfin zijn afzonderlijk belast, niet tegelijk ⏳.
+- De host heeft geen swap: een geheugentekort geeft direct een OOM.
+- De disks zijn thin: nu is 46 GB vrij; vullen de gasten alles, dan blijft ongeveer 7 GiB over, minder dan de 15 GB uit de eis (R10). Geen quota's ingesteld ⏳.

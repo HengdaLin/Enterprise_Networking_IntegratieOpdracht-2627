@@ -1,7 +1,7 @@
 # Zones, trust boundaries en toegangsregelmatrix
 
-**Laatst bijgewerkt:** 05-12-2026
-**Status:** mijlpaal 3: matrix met 26 regels (F01 t/m F25 en F21b); F21b en F25 zijn nog open beslissingen. Poorten en firewalltool zijn voorlopige keuzes (⏳ bevestigen).
+**Laatst bijgewerkt:** 08-12-2026
+**Status:** matrix met 26 regels (F01 t/m F25 en F21b). F25 is opgelost (`extra_hosts` in de Jellyfin-compose, `JEL-01` `PASS`); F21b blijft open (`SEC-01` `FAIL`, issue #1). Poorten en firewalltool zijn bevestigd in de Compose- en firewallbestanden (`PRX-03`).
 
 ## 1. Zones
 
@@ -44,7 +44,7 @@ Een gebruiker mag meerdere goedgekeurde groepen combineren. Lidmaatschap van é�
 | Code | Enforcement point | Opmerking |
 | --- | --- | --- |
 | `TS` | Tailscale-policy (ACL, tags, groepen) | enige functionele VPN-regel: playtesters naar `game01:25565` |
-| `FW` | firewall op de VM (incl. `DOCKER-USER`-keten voor gepubliceerde Docker-poorten) | nftables, besluit `docs/architecture/decisions/0003-nftables-als-hostfirewall.md`; `INPUT` actief op alle VM's (06-12-2026), `DOCKER-USER` nog leeg ⏳ |
+| `FW` | firewall op de VM (incl. `DOCKER-USER`-keten voor gepubliceerde Docker-poorten) | nftables, besluit `docs/architecture/decisions/0003-nftables-als-hostfirewall.md`; `INPUT` actief op alle VM's (06-12-2026); gepubliceerde backendpoorten worden afgedwongen met regels in de eigen `forward`-keten (8096, 9000, 8080 en 8081 op `media01`, 8082 op `game01`, enkel bron `edge01`; `PRX-02`, `PRX-03`, `WEB-02`, `MAP-03`), `DOCKER-USER` wordt niet gebruikt |
 | `BIND` | Docker-poort enkel gebonden aan het labadres van de eigen VM | |
 | `TRF` | Traefik: host-based routing en middlewares | |
 | `AK` | Authentik: forward auth, OIDC, groepen, TOTP | primair enforcement point voor webtoegang |
@@ -82,11 +82,11 @@ Standaardregel: wat hier niet als `Allow` staat, wordt geweigerd (deny by omissi
 | F19 | `media-user` en niet-toegelaten externe gebruiker, **via Tailscale** | `game01` (Tailscale-node) | TCP 25565 | Deny | medewerkers mogen niet automatisch op Minecraft | `TS` | `VPN-03`, `MC-02` |
 | F20 | iedereen | `game01` RCON | TCP 25575 | Deny | RCON uitgeschakeld, poort gesloten | `MC`, `FW` | `MC-02` |
 | F21 | Guest | interne backendpoorten op `media01` en `game01` | TCP 5432, 8080, 8081, 8082, 8096, 9000 | Deny | Guest bereikt geen interne zone | `FW`, `BIND` | `SEC-01` |
-| F21b | Guest, Staff, `playtester` (labnetwerk) | Proxmox-webinterface `10.20.27.9:8006` | TCP 8006 | ⏳ beslissing open | eigen geneste Proxmox; firewallstatus nog niet gecontroleerd; regel zetten kan onszelf buitensluiten, dus eerst noodpad vastleggen | Proxmox-firewall (indien ingeschakeld) | `SEC-01`, `SEC-02` |
+| F21b | Guest, Staff, `playtester` (labnetwerk) | Proxmox-webinterface `10.20.27.9:8006` | TCP 8006 | **open**: `SEC-01` `FAIL`, issue #1 (webinterface en SSH van de host vanaf het lab bereikbaar) | eigen geneste Proxmox; `pve-firewall status`: `disabled` (04-12-2026); regel zetten kan onszelf buitensluiten, dus eerst noodpad vastleggen | Proxmox-firewall (indien ingeschakeld) | `SEC-01`, `SEC-02` |
 | F22 | Staff, `playtester` | SSH, Traefik-dashboard, Authentik-beheer | TCP 22, dashboardpoort, Authentik-beheer | Deny | geen beheerinterfaces voor niet-IT; SSH via Tailscale geweigerd door `TS`, via het labadres geweigerd door `SSH` zonder account en sleutel | `TS`, `FW`, `SSH`, `AK` | `SEC-02`, `VPN-04` |
 | F23 | `it-admin` (werkstation, sleutel) | `edge01`, `media01`, `game01` | TCP 22 | Allow met geldig account en sleutel | beheer waar technisch nodig | `FW`, `SSH` | `MGT-01` |
 | F24 | clients (labnetwerk en Tailscale Split DNS) | `edge01` DNS | UDP en TCP 53 | Allow | namen voor Jellyfin, kaart en Minecraft | `FW`, `TS` | `DNS-01` |
-| F25 | `media01` (Jellyfin-container) | `edge01`, host `auth.pixelpeak.test` | TCP 80 | ⏳ Allow, ontwerpkeuze open | Jellyfin haalt OIDC-discovery en tokens server-side op via de Authentik-URL | `FW`, `TRF` | `JEL-01`, `FAIL-01` |
+| F25 | `media01` (Jellyfin-container) | `edge01`, host `auth.pixelpeak.test` | TCP 80 | Allow, opgelost met `extra_hosts` (`media01/jellyfin/compose.yml`) | Jellyfin haalt OIDC-discovery en tokens server-side op via de Authentik-URL | `FW`, `TRF` | `JEL-01`, `FAIL-01` |
 
 Aanvullende regels:
 
@@ -101,14 +101,14 @@ Aanvullende regels:
 | --- | --- | --- | --- |
 | `edge01` | TCP 80 | Traefik | labroute en Tailscale |
 | `edge01` | UDP en TCP 53 | interne DNS | labnetwerk en Tailscale |
-| `edge01` | TCP 22 | SSH | enkel account en sleutel van `it-admin`; via Tailscale enkel wat de policy toestaat ⏳ |
+| `edge01` | TCP 22 | SSH | enkel account en sleutel van `it-admin`; via Tailscale enkel wat de policy toestaat (`VPN-04`) |
 | `media01` | TCP 8096, 9000, 8080, 8081 | Jellyfin, Authentik, adminapp, uitnodigingspagina | enkel `edge01` |
 | `media01` | TCP 5432 | PostgreSQL | niemand op het VM-adres (enkel Docker-netwerk) |
-| `media01` | TCP 22 | SSH | enkel account en sleutel van `it-admin`; via Tailscale enkel wat de policy toestaat ⏳ |
+| `media01` | TCP 22 | SSH | enkel account en sleutel van `it-admin`; via Tailscale enkel wat de policy toestaat (`VPN-04`) |
 | `game01` | TCP 25565 | Minecraft | lokaal en playtesters via Tailscale |
 | `game01` | TCP 8082 | kaartservice | enkel `edge01` |
 | `game01` | TCP 25575 | RCON | gesloten |
-| `game01` | TCP 22 | SSH | enkel account en sleutel van `it-admin`; via Tailscale enkel wat de policy toestaat ⏳ |
+| `game01` | TCP 22 | SSH | enkel account en sleutel van `it-admin`; via Tailscale enkel wat de policy toestaat (`VPN-04`) |
 
 
 
