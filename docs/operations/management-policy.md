@@ -15,7 +15,7 @@
 | Wijzigingen | vooraf snapshot (`baseline-docker`), een open sessie als vangnet, syntaxcontrole, tijdelijke activatie met rollback-timer, positieve én negatieve test, daarna vastleggen in logboek en Git | ✅ toegepast bij SSH en firewall |
 | Noodpad | Proxmox-console van de VM en snapshot `baseline-docker` | ✅ snapshots bestaan (06-12-2026) |
 | Proxmox-host | beheer als root op `10.20.27.9`; firewall staat uit; bewust ongewijzigd: geen Tailscale of andere applicatie op de host (mondeling advies van de docent, 08-12-2026) | ✅ beslissing; restrisico in R06 en F21b; beheerpad via `edge01` getest op 08-12-2026 (zie hieronder) |
-| Beheer via Tailscale | enkel `autogroup:admin`, TCP 22, en op de VM enkel vanaf het beheertoestel (`100.124.14.97` op `tailscale0`) | getest op 06-12-2026 (runbook §15.4, meting 9 t/m 11); negatieve test met een tweede sleutel: `VPN-04` (`PASS`) |
+| Beheer via Tailscale | enkel `autogroup:admin`, TCP 22, en op `edge01` enkel vanaf de beheertoestellen op `tailscale0`: de vaste pc (`100.124.14.97`) en sinds 08-12-2026 de schoollaptop (`100.68.211.65`, zelfde ownerrekening); ⏳ op `media01` en `game01` nog alleen de pc | getest op 06-12-2026 (runbook §15.4, meting 9 t/m 11); negatieve test met een tweede sleutel: `VPN-04` (`PASS`) |
 | Secrets | geen secrets, tokens, uitnodigingslinks of volledige sleutelvingerafdrukken in Git of documentatie | ✅ afspraak, gecontroleerd per commit (⏳ vaste controle) |
 
 ### Beheerpad naar de Proxmox-host (08-12-2026)
@@ -25,7 +25,7 @@ De Proxmox-host (`10.20.27.9`) draait geen Tailscale-agent: de opdracht (§4.1) 
 1. beheertoestel (Tailscale, icloud-account) → `edge01` (`100.99.30.35`, SSH over `tailscale0`);
 2. `edge01` → `10.20.27.9` over het labnetwerk (`vmbr0`), met een SSH-tunnel (`ssh -L 8006:10.20.27.9:8006`) of `ssh -J`.
 
-Getest op 08-12-2026 (±14:55) vanaf het toestel `thechineseoverlord` (icloud-account) met alleen Tailscale: toen NetBird uitging, viel de SSH-sessie via het labpad weg (`Connection reset`), terwijl `ssh … hostname` via `100.99.30.35` `edge01` teruggaf. Daarna opende de tunnel en was de Proxmox-webinterface bereikbaar op `https://localhost:8006`. Het toestel stond daarvoor tijdelijk in de SSH-regel op `tailscale0` van `edge01` (alleen in het geheugen, `nft insert rule`). Die regel is na de test verwijderd (`grep -c` gaf `0`, 08-12-2026 ±15:00).
+Getest op 08-12-2026 (±14:55) vanaf het toestel `thechineseoverlord` (icloud-account) met alleen Tailscale: toen NetBird uitging, viel de SSH-sessie via het labpad weg (`Connection reset`), terwijl `ssh … hostname` via `100.99.30.35` `edge01` teruggaf. Daarna opende de tunnel en was de Proxmox-webinterface bereikbaar op `https://localhost:8006`. Voor die test stond het toestel eerst tijdelijk in de SSH-regel op `tailscale0` van `edge01` (alleen in het geheugen, `nft insert rule`); die tijdelijke regel is daarna verwijderd (`grep -c` gaf `0`, 08-12-2026 ±15:00). Later die dag is de laptop vast opgenomen in `/etc/nftables.conf` van `edge01` (syntaxcontrole `nft -c` gaf `SYNTAX_OK`, regel ook live toegevoegd) en is de tunnel naar `https://localhost:8006` een tweede keer geslaagd, nu zonder tijdelijke regel (08-12-2026 ±15:40).
 
 **Afbakening.** Het pad hangt van `edge01` af: valt `edge01` weg, dan blijven het labpad (NetBird) en de console van de docent over. De labkant van de host blijft ongewijzigd, dus `SEC-01` blijft `FAIL` (R06, F21b). Root-SSH met wachtwoord op de host blijft een open punt (R09).
 
@@ -56,4 +56,4 @@ Bewijs: `docs/screenshots/Terminal_BEHEERPAD_edge01_hostname_via_Tailscale.png`,
 1. Eigen limiet en bewaartermijn voor `journald` bepalen en instellen ⏳.
 2. SSH-logregels van geweigerde pogingen ook bevestigen op `media01` en `game01` ⏳.
 3. Traefik en Authentik bestaan en hun logs zijn gebruikt (incidentrapport); een limiet op de grootte van containerlogs ⏳.
-4. Proxmox-firewall (F21b): bewust niet ingeschakeld en de host niet gewijzigd (advies docent). Het beheerpad via `edge01` is getest (zie boven); de labkant van de host blijft ongewijzigd.
+4. Proxmox-firewall (F21b): bewust niet ingeschakeld (besluit 08-12-2026, zie `proxmox/network-plan.md` §4) en de host niet gewijzigd (advies docent). Het beheerpad via `edge01` is getest (zie boven); de labkant van de host blijft ongewijzigd.

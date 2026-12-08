@@ -77,6 +77,6 @@ Verwacht: `.182` en `.183` antwoorden met het MAC-adres van de eigen VM (zie §2
 | `media01` | `100.96.132.20` | `tag:media` |
 | `game01` | `100.85.34.87` | `tag:game` |
 | beheerpc | `100.124.14.97` | geen (gebruiker) |
-| laptop (`thechineseoverlord`) | `100.68.211.65` | geen (gebruiker), gepland als beheertoestel voor de verdediging |
+| laptop (`thechineseoverlord`) | `100.68.211.65` | geen (gebruiker), beheertoestel voor de verdediging; sinds 08-12-2026 toegelaten voor SSH via `tailscale0` op `edge01`. ⏳ `media01` en `game01` nog niet |
 
 Tailscale-adressen zijn stabiel zolang de node in de tailnet blijft; ze zijn geen deel van het LAN-plan `10.20.27.180/28`.

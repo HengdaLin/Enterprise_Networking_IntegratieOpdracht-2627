@@ -14,7 +14,7 @@
 | Masker en gateway (host) | `/24`; default route via `10.20.0.1` met `onlink` (gateway buiten het `/24`) | ✅ `ip route` |
 | DNS (host) | `nameserver 10.20.0.1`, `search lan` | ✅ `/etc/resolv.conf` |
 | VM-netwerkkaarten | één VirtIO per VM op `vmbr0`, `firewall=1` op alle drie | ✅ `qemu-server/*.conf` |
-| Proxmox-firewall | `pve-firewall status`: `disabled/running`, dus nu geen filtering | ✅ status; ⏳ beslissing in mijlpaal 4 |
+| Proxmox-firewall | `pve-firewall status`: `disabled/running`, dus nu geen filtering | ✅ status; ✅ besluit 08-12-2026: blijft uit (zie §4) |
 
 Adressen en MAC's per VM: zie `docs/network/ip-plan.md` en `proxmox/vm-inventory.md`.
 

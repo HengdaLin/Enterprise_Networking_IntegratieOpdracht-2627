@@ -118,7 +118,7 @@ Een tailnetlid is geen geauthenticeerde gebruiker: de proxy laat hem door, maar 
 - **HTTP zonder TLS:** acceptabel in het lab, niet in productie.
 - **Lidmaatschap van de groep `docker`** geeft effectief root-rechten op de VM.
 - **Geen centrale logging of monitoring** (mogelijke uitbreiding).
-- **Proxmox-firewall uit:** `pve-firewall status` geeft `disabled`; de beslissing volgt in mijlpaal 4 (zie F21b in `docs/network/zones-access-matrix.md`).
+- **Proxmox-firewall uit (besluit 08-12-2026):** `pve-firewall status` geeft `disabled/running`. Bewust niet ingeschakeld: zonder eigen noodpad kan een foute regel het beheer afsluiten, en §4.1 van de opdracht verbiedt wijzigingen aan de managementinterface. Restrisico `R06` en `SEC-01`; zie F21b in `docs/network/zones-access-matrix.md`.
 - **Tailscale als externe control plane:** de coördinatie van de tailnet gebeurt buiten het lab; uitval of misbruik van het account raakt de VPN-toegang.
 
 Het volledige register: `docs/testing/risk-register.md`.
