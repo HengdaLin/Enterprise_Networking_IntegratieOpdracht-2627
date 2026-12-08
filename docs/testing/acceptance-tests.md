@@ -20,7 +20,7 @@
 
 | ID | Type | Minimale test (opdracht §7) | Matrixregels | Status | Blokkade |
 | --- | --- | --- | --- | --- | --- |
-| `PVE-01` | resource | de drie VM's blijven samen binnen CPU-, RAM- en diskbudget | n.v.t. | `PASS` | uitgevoerd 08-12-2026, zie §4; herstartproef van de VM's ⏳ |
+| `PVE-01` | resource | de drie VM's blijven samen binnen CPU-, RAM- en diskbudget | n.v.t. | `PASS` | uitgevoerd 08-12-2026, zie §4 |
 | `SEC-01` | negatief | Guest bereikt geen interne of managementzone | F21, F21b | `FAIL` | uitgevoerd 08-12-2026, zie §4; issue #1 (Proxmox-host vanaf het lab bereikbaar) |
 | `SEC-02` | negatief | Staff of playtester kan geen beheerinterface bereiken | F21b, F22 | `PASS` | uitgevoerd 08-12-2026, zie §4 |
 | `MGT-01` | positief | een IT-beheerder bereikt de bedoelde VM via SSH | F23 | `PASS` | uitgevoerd 06-12-2026, zie §4 |
@@ -653,7 +653,28 @@ Bewijs: `docs/screenshots/Proxmox_PVE-01_ALLOCATIE.png`, `Proxmox_PVE-01_HOST_RE
 - De VM-schijven zijn thin. Nu is 46 GB vrij; zouden de gasten hun schijven volledig vullen, dan blijft ongeveer 7 GiB vrij, minder dan de 15 GB uit §4.1. Er zijn geen quota's ingesteld ⏳.
 - De Authentik-worker toonde 46 % CPU op het eerste meetmoment omdat hij net herstart was (FAIL-01); daarna 0,2 tot 0,4 %.
 - Transcoding is niet gemeten (direct play, buiten de scope).
-- Herstartproef van de drie VM's: ⏳ zie aparte uitvoering.
+
+
+**Herstartproef (08-12-2026, ±01:30 tot 01:55, Hengda Lin).** Elke VM afzonderlijk herstart met `sudo reboot`; de Proxmox-host zelf niet (cluster van de docent).
+
+| VM | Voor | Na herstart | Controle vanaf het werkstation |
+|---|---|---|---|
+| `game01` | `docker`, `nftables` en `tailscaled` `enabled`; Minecraft `healthy` | beide containers `Up` na 15 s; Minecraft `health: starting` en later `healthy`; tabel `inet pixelpeak` aanwezig; node terug in Tailscale (`100.85.34.87`) | `25565` eerst `False` (server nog aan het starten), daarna `True`; kaartbackend `8082` `False` (bedoeld) |
+| `media01` | idem; zes containers `healthy` of `Up` | alle zes terug zonder ingreep; Authentik-server `healthy` na ±1 min, worker `healthy` binnen 9 min; firewalltabel aanwezig | `join` `200`, `admin` `302`, `map` `302`, Jellyfin `200`; poorten `8080`, `8081`, `8096`, `9000` en `5432` alle `False` |
+| `edge01` | idem; vier containers `Up` | vier containers `Up` na 53 s; tabel `inet pixelpeak` aanwezig; luistert op `53` en `80` op het labadres en op het Tailscale-adres | `join` `200`, `admin` `302`, `map` `302`, Jellyfin `200`; DNS (`nslookup`): labadres geeft Jellyfin `10.20.27.181` en Minecraft `10.20.27.183`, Tailscale-adres geeft `100.99.30.35` |
+
+Status herstartproef: **`PASS`** (alle diensten, firewall en routes kwamen zonder handmatige ingreep terug).
+
+Bewijs: `docs/screenshots/Terminal_PVE-01_REBOOT_game01_0min_GEREDIGEERD.png`, `…_game01_1min_GEREDIGEERD.png`, `…_media01_0min.png`, `…_media01_1_en_9min.png`, `…_media01_ROUTES_POORTEN.png`, `…_edge01_VOOR.png`, `…_edge01_NA_1min.png`, `…_edge01_NA_2min.png`, `…_edge01_ROUTES.png`, `…_edge01_DNS_NSLOOKUP.png` (allemaal `Terminal_PVE-01_REBOOT_`-bestanden).
+
+**Afbakening.**
+
+- De VM's zijn één voor één herstart, niet alle drie tegelijk, en niet de Proxmox-host (docent). Volledig herstel na een uitval van de hele host is dus niet bewezen ⏳.
+- De Minecraft-wereld is bij deze herstart niet opnieuw gecontroleerd; dat bewijs staat bij de eerdere `docker compose down` en `up -d` (zie §4, *Overige metingen*). De join via Tailscale na de herstart is niet herhaald ⏳.
+- `Resolve-DnsName -Server 10.20.27.181` gaf op het beheerwerkstation het Tailscale-adres terug, terwijl `nslookup` correct het labadres gaf. Oorzaak: het werkstation draait Tailscale, dat een eigen DNS-regel voor `pixelpeak.test` plaatst die `Resolve-DnsName` volgt; `nslookup` omzeilt die. De DNS-servers zelf zijn dus correct. Bevestigd met `Get-DnsClientNrptPolicy`: de regel voor `.pixelpeak.test` wijst naar `100.100.100.100`.
+- Het beheerwerkstation bereikt het lab via de VPN van school (NetBird, VLAN 20/10) en draait ook Tailscale (eigenaaraccount). Dat is de reden dat het geen Guest-toestel kan zijn voor `SEC-01`.
+
+
 
 
 #### Tussentijds bewijs forward auth (voorbereiding op `MAP-01`, `MAP-02`, `IAM-02`)
