@@ -14,7 +14,7 @@
 | Docker | lidmaatschap van de groep `docker` geeft effectief root; enkel de beheergebruiker | ✅ vastgelegd als risico R04 |
 | Wijzigingen | vooraf snapshot (`baseline-docker`), een open sessie als vangnet, syntaxcontrole, tijdelijke activatie met rollback-timer, positieve én negatieve test, daarna vastleggen in logboek en Git | ✅ toegepast bij SSH en firewall |
 | Noodpad | Proxmox-console van de VM en snapshot `baseline-docker` | ✅ snapshots bestaan (06-12-2026) |
-| Proxmox-host | beheer als root op `10.20.27.9`; firewall staat uit; beslissing over F21b is bewust uitgesteld | ⏳ open, zie R06 en F21b; beheerpad via `edge01` getest op 08-12-2026 (zie hieronder) |
+| Proxmox-host | beheer als root op `10.20.27.9`; firewall staat uit; bewust ongewijzigd: geen Tailscale of andere applicatie op de host (mondeling advies van de docent, 08-12-2026) | ✅ beslissing; restrisico in R06 en F21b; beheerpad via `edge01` getest op 08-12-2026 (zie hieronder) |
 | Beheer via Tailscale | enkel `autogroup:admin`, TCP 22, en op de VM enkel vanaf het beheertoestel (`100.124.14.97` op `tailscale0`) | getest op 06-12-2026 (runbook §15.4, meting 9 t/m 11); negatieve test met een tweede sleutel: `VPN-04` (`PASS`) |
 | Secrets | geen secrets, tokens, uitnodigingslinks of volledige sleutelvingerafdrukken in Git of documentatie | ✅ afspraak, gecontroleerd per commit (⏳ vaste controle) |
 
@@ -56,4 +56,4 @@ Bewijs: `docs/screenshots/Terminal_BEHEERPAD_edge01_hostname_via_Tailscale.png`,
 1. Eigen limiet en bewaartermijn voor `journald` bepalen en instellen ⏳.
 2. SSH-logregels van geweigerde pogingen ook bevestigen op `media01` en `game01` ⏳.
 3. Traefik en Authentik bestaan en hun logs zijn gebruikt (incidentrapport); een limiet op de grootte van containerlogs ⏳.
-4. Besluit over de Proxmox-firewall (F21b) ⏳. Het beheerpad via `edge01` is getest (zie boven); de labkant van de host blijft ongewijzigd.
+4. Proxmox-firewall (F21b): bewust niet ingeschakeld en de host niet gewijzigd (advies docent). Het beheerpad via `edge01` is getest (zie boven); de labkant van de host blijft ongewijzigd.

@@ -232,7 +232,7 @@ Keuze voor de wereldkaart: een statische kaartservice met een generator in plaat
 
 **Stand op 08-12-2026:** 28 tests, 27 `PASS`, 1 `FAIL` (`SEC-01`, bewust niet op `PASS` gezet; issue #1: de Proxmox-host, poorten 22 en 8006, is vanaf het labnetwerk bereikbaar), 0 `BLOCKED`.
 
-**Waarom `SEC-01` `FAIL` blijft:** de test bewijst dat de VM's goed afgeschermd zijn, maar de Proxmox-host zelf (F21b) is dat niet. Dat is geen testfout maar een ontwerpbevinding. Een regel op de host kan mezelf buitensluiten en de Proxmox-firewall staat bewust uit (`pve-firewall status: disabled`); het restrisico staat in R06 en R09.
+**Waarom `SEC-01` `FAIL` blijft:** de test bewijst dat de VM's goed afgeschermd zijn, maar de Proxmox-host zelf (F21b) is dat niet. Dat is geen testfout maar een ontwerpbevinding. Een regel op de host kan mezelf buitensluiten en de Proxmox-firewall staat bewust uit (`pve-firewall status: disabled`). Het mondelinge advies van de docent (08-12-2026) was de host zo weinig mogelijk te wijzigen en er geen Tailscale of andere applicatie op te zetten. Daarom loopt het beheer naar de host via `edge01` (SSH-tunnel over Tailscale, getest op 08-12-2026) en blijft de labkant ongewijzigd. Het restrisico staat in R06 en R09.
 
 **Controles bij elke test:** datum en uitvoerder, precondities en identiteit, concrete actie, verwacht, werkelijk, status, beknopt en geredigeerd bewijs, issue-verwijzing. Schermafbeeldingen zijn bijgesneden (geen adresbalken met `client_id`, `state`, `code` of gebruikers-ID's) en staan in `docs/screenshots/`.
 
@@ -318,7 +318,7 @@ Elke laag beantwoordt maar één vraag en geeft nooit door wat ze niet heeft vas
 
 ### 8.3 Wat dit niet oplost (resterende risico's)
 
-- De Proxmox-host (poorten 22 en 8006) is vanaf het lab bereikbaar (`SEC-01` `FAIL`, issue #1, R06/R09). Dit is een open bevinding, geen opgelost punt.
+- De Proxmox-host (poorten 22 en 8006) is vanaf het lab bereikbaar (`SEC-01` `FAIL`, issue #1, R06/R09). Dit is een bewuste ontwerpkeuze (advies docent: de host niet wijzigen) met een open restrisico, geen opgelost punt.
 - Geen TLS: sessiecookies, OIDC-codes en tokens gaan onversleuteld over het labnetwerk (R03, R20).
 - Authentik is één enkel punt van uitval; nieuwe logins vallen weg (R02). Bestaande Jellyfin-sessies blijven werken tijdens de uitval, dus een in Authentik uitgeschakelde gebruiker behoudt zijn lopende Jellyfin-sessie tot die verloopt of in Jellyfin wordt ingetrokken (`FAIL-01`, afbakening).
 - De lokale Jellyfin-beheerder omzeilt Authentik en MFA (R21 ⏳); het break-glassaccount is tijdens de uitval niet getest ⏳.
