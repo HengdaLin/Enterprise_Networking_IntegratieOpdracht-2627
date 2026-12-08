@@ -21,7 +21,7 @@ Gemeten op 04-12-2026, met de drie VM's aangemaakt (`zpool list`):
 
 De opslagwaarde van 120,13 GiB in de Proxmox-webinterface (Datacenter, Summary) is waarschijnlijk `local` en `local-zfs` samen, terwijl ze dezelfde pool delen (⏳ eigen afleiding). De bron voor vrije ruimte is daarom `zpool list` en `zfs list`. 
 
-Screenshots: ⏳ paden toevoegen in de repository.
+Screenshots: `docs/screenshots/Proxmox_PVE-01_ALLOCATIE.png`, `docs/screenshots/Proxmox_PVE-01_HOST_RESOURCES.png`, `docs/screenshots/Terminal_PVE-01_DOCKERSTATS_MEDIA01.png`, `docs/screenshots/Terminal_PVE-01_DOCKERSTATS_GAME01.png`, `docs/screenshots/Proxmox_PVE-01_LOAD_JELLYFIN_VMSTAT.png` en `docs/screenshots/Proxmox_PVE-01_LOAD_MINECRAFT_VMSTAT_TOP.png`.
 
 ## 2. Toewijzing per VM
 

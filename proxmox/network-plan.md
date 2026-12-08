@@ -1,13 +1,13 @@
 # Proxmox-netwerkplan
 
-**Laatst bijgewerkt:** 05-12-2026
+**Laatst bijgewerkt:** 08-12-2026
 
 ## 1. Huidige situatie
 
 | Onderdeel | Waarde | Status |
 | --- | --- | --- |
 | Proxmox | geneste Proxmox VE binnen het cluster van de docent; wij zijn root op deze node | ✅ (opgave student) |
-| Beheeradres | `10.20.27.9/24`, administratief aan groep 9 toegewezen door de docent | ✅ (opgave student); ✅ vastleggen in `ip-plan.md` |
+| Beheeradres | `10.20.27.9/24`, administratief aan groep 9 toegewezen door de docent | ✅ (opgave student); ✅ vastgelegd in `ip-plan.md` |
 | Bridge | `vmbr0` (`bridge-ports ens18`, `bridge-stp off`, `bridge-fd 0`) | ✅ `/etc/network/interfaces` |
 | Uplink-NIC | `ens18` (VirtIO, geen IP, zelfde MAC als `vmbr0`) | ✅ |
 | Extra bridges of VLAN's | geen; `ip -br link` toont enkel `vmbr0` en de VM-interfaces | ✅ |
@@ -33,17 +33,19 @@ Adressen en MAC's per VM: zie `docs/network/ip-plan.md` en `proxmox/vm-inventory
 
 Alle VM's zitten in hetzelfde laag-2-segment. De bridge scheidt het verkeer tussen de VM's niet, dus segmentatie moet in de VM's en de applicatielaag gebeuren.
 
-**Huidige stand:** er is nog geen afdwinging ingesteld. Op de VM's luistert na de herstart enkel SSH op TCP 22 (zie `docs/operations/installation-runbook.md`). De Proxmox-firewall staat uit.
+**Huidige stand (08-12-2026):** op elke VM draait een `nftables`-hostfirewall (`INPUT` met policy `drop`) naast de Tailscale-policy. De backendpoorten zijn aan het eigen labadres gebonden en worden enkel voor `edge01` toegelaten. De Proxmox-firewall staat bewust uit (zie §4).
 
-**Gepland:**
+**Uitgevoerd:**
 
-| Maatregel | Mijlpaal |
-| --- | --- |
-| hostfirewall (`nftables`) met `DOCKER-USER` op de VM's | 4 |
-| beslissing over de Proxmox-firewall (F21b) | 4 |
-| backendpoorten binden aan het eigen labadres, alleen `edge01` toelaten | 8 |
-| Traefik als enige normale ingang voor webdiensten | 8 |
-| Authentik als enforcement point voor webtoegang | 9 en 10 |
+| Maatregel | Mijlpaal | Bewijs |
+| --- | --- | --- |
+| hostfirewall (`nftables`) op de VM's | 4 | runbook §13, `SEC-02` |
+| backendpoorten binden aan het eigen labadres, enkel `edge01` toelaten | 8 | `PRX-02`, `PRX-03` |
+| Traefik als enige normale ingang voor webdiensten | 8 | `PRX-01` |
+| Authentik als enforcement point voor webtoegang | 9 en 10 | `IAM-03`, `JEL-02`, `MAP-02` |
+| beslissing over de Proxmox-firewall (F21b) | 4 | besluit: uit (zie §4), `R06` |
+
+⏳ `DOCKER-USER`-regels, IPv6-tests en herstarttests op `media01` en `game01` zijn niet uitgevoerd (zie `docs/architecture/decisions/0003-nftables-als-hostfirewall.md`).
 
 Uitwerking: `docs/network/zones-access-matrix.md`.
 
@@ -51,10 +53,9 @@ Uitwerking: `docs/network/zones-access-matrix.md`.
 
 - **Bestaande `vmbr0` gebruiken** zonder extra bridge of VLAN: de opdracht (§5.2) schrijft dat voor.
 - **`edge01` is geen gateway of NAT-router.** Het internetverkeer van `media01` en `game01` loopt via `10.20.0.1`.
-- **Tailscale op de drie VM's** en niet op de Proxmox-host (gepland, mijlpaal 5).
+- **Tailscale op de drie VM's** en niet op de Proxmox-host. Het beheerpad naar de host loopt via `edge01` (zie `docs/operations/management-policy.md`).
 
 ## 4. Open punten
 
-- ⏳ Proxmox-firewall: wel of niet inschakelen. Regel op poort 8006 kan onszelf buitensluiten, dus eerst een noodpad vastleggen (console via de Proxmox van de docent).
-- ⏳ SSH naar de host gebeurt nu met root en wachtwoord; later op sleutels zetten, met het noodpad klaar.
-
+- ✅ Proxmox-firewall: besluit 08-12-2026 om hem **uit te laten** (`pve-firewall status`: `disabled/running`). Een foute regel op 22 of 8006 kan mij buitensluiten en ik heb geen eigen noodpad (de console staat bij de docent). Aanvaard als restrisico `R06`. ⏳ Inschakelen zou een lijst met bronadressen en een noodpad vereisen; een voorstel is uitgewerkt maar niet getest.
+- ⏳ SSH naar de host gebeurt met root en wachtwoord; later op sleutels zetten, met het noodpad klaar (`R09`).
