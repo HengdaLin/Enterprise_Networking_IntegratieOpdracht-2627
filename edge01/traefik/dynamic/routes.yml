@@ -5,6 +5,7 @@ http:
       entryPoints:
         - web
       middlewares:
+        - secure-headers
         - authentik-fwd
       service: adminapp
     admin-outpost:
@@ -17,6 +18,8 @@ http:
       rule: "Host(`join.pixelpeak.test`)"
       entryPoints:
         - web
+      middlewares:
+        - secure-headers
       service: join
     jellyfin:
       rule: "Host(`jellyfin.pixelpeak.test`)"
@@ -33,6 +36,7 @@ http:
       entryPoints:
         - web
       middlewares:
+        - secure-headers
         - authentik-fwd
       service: map
     map-outpost:
@@ -42,6 +46,12 @@ http:
       priority: 100
       service: authentik
   middlewares:
+    secure-headers:
+      headers:
+        contentTypeNosniff: true
+        frameDeny: true
+        referrerPolicy: "same-origin"
+        permissionsPolicy: "camera=(), microphone=(), geolocation=()"
     authentik-fwd:
       forwardAuth:
         address: "http://10.20.27.182:9000/outpost.goauthentik.io/auth/traefik"
