@@ -104,7 +104,7 @@ Uitzondering die ik bewust zo laat staan: `forwardAuth.address` wijst rechtstree
   1. `docker logs pp-traefik --tail 50` op `edge01`: de accesslog toont per aanvraag router, service en statuscode; `404` betekent geen router gevonden, `502` of `504` een backend die niet antwoordt, `500` een mislukte forward auth.
   2. `curl` met `--resolve` naar `10.20.27.181` of `100.99.30.35` om DNS uit te sluiten.
   3. Vanaf `edge01` rechtstreeks `curl` naar de backendpoort; lukt dat niet, dan ligt het aan de backend of aan de `forward`-regels (`sudo nft list chain inet pixelpeak forward` op de backend-VM en `journalctl -k` voor de weigerlogs).
-- ⏳ Niet gecontroleerd of de accesslog gevoelige URL's of tokens (bijvoorbeeld OIDC-codes in een querystring) bewaart. Dat moet nog nagekeken worden in de log van een Jellyfin-login.
+- De accesslog bewaart de volledige aanvraagregel, dus ook de querystring. Op 08-12-2026 bevatte hij 27 regels met `code=`; de eerste vijf zijn callbacks van de Authentik-outpost (`/outpost.goauthentik.io/callback?...&code=...&state=...`, eerste regel 06-12-2026 23:53 UTC). Een autorisatiecode is eenmalig en kortlevend en de log is enkel leesbaar voor de beheerder met Docker-toegang op `edge01`, maar de waarden staan wel in de log. Opgenomen als `R22`. ⏳ De querystring niet loggen of de logbewaring beperken is niet getest.
 
 ## 8. Bekende beperkingen en open punten
 
