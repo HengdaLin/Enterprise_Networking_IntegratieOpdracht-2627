@@ -72,7 +72,7 @@ Repository aangemaakt op 30-11-2026; entries van 28 en 29-11 zijn achteraf uit m
 
 ## Latere lagen
 
-VPN (Tailscale), reverse proxy (Traefik), identiteit (Authentik), applicaties en tests: nog niet gestart.
+VPN, reverse proxy, identiteit, applicaties en tests staan verderop in dit logboek (06-12 t/m 08-12-2026) en uitgewerkt in `docs/process/procesdossier.md`.
 
 ## Gebruikte bronnen
 
@@ -85,13 +85,13 @@ VPN (Tailscale), reverse proxy (Traefik), identiteit (Authentik), applicaties en
 
 ## Reflectie
 
-⏳ in te vullen op het einde van het project.
+Zie `docs/process/procesdossier.md` §7 en `docs/process/bijdrage-en-reflectie.md`.
 
 ## Slotvraag
 
 > Waarom hebben de publieke uitnodigingspagina, Jellyfin, de groepsgebonden wereldkaart en Minecraft verschillende beveiligingslagen nodig, en hoe voorkomen jullie dat registratie, VPN-toegang, een reverse proxy of een geslaagde login onbedoeld te veel vertrouwen geeft?
 
-⏳ onderbouwd antwoord invullen op het einde.
+Het onderbouwde antwoord staat in `docs/process/procesdossier.md` §8.
 
 ### 04/05-12-2026 – Proxmox-host en netwerkplan vastgelegd
 
@@ -245,6 +245,12 @@ VPN (Tailscale), reverse proxy (Traefik), identiteit (Authentik), applicaties en
 - **Bewijs:** `docs/testing/acceptance-tests.md` (`VPN-01`, `VPN-04`, `JEL-01`, `JEL-02`, `IAM-05`, `IAM-06`, `MC-01`); 22 van 28 tests zijn `PASS`, 0 `FAIL`.
 - ⏳ `PRX-01`, `PRX-03`, `FAIL-01`, `SEC-01`, `SEC-02`, `PVE-01`, rebootproeven, README en besluitnotities, automatisering van het goedkeuren (⏳).
 
+## 08-12-2026: Testen afronden en documentatie (mijlpaal 11)
 
-
-
+- **Doel:** de testmatrix volledig maken (geen `BLOCKED`) en de documentatie in lijn brengen met wat bewezen is.
+- **Gedaan:** `PRX-03` (laat op 07-12), `PRX-01`, `SEC-01` en `SEC-02`, `FAIL-01` (Authentik gestopt), `PVE-01` met belastingsmetingen en herstartproef van de drie VM's; identity-access-matrix, reverse-proxy-document, security headers op `join`, `admin` en `map`, incidentrapport, README, bijdrage en reflectie, procesdossier en besluiten `0005` t/m `0008`.
+- **Resultaat:** 28 tests, 27 `PASS`, 1 `FAIL` (`SEC-01`, issue #1: de Proxmox-host, poorten 22 en 8006, is vanaf het labnetwerk bereikbaar), 0 `BLOCKED`.
+- **Fouten onderweg:** (1) een concept van de matrix beweerde dat een testidentiteit niet in `pp-map-viewers` zat; Authentik toonde het tegendeel, daarna groep verwijderd en `MAP-02` opnieuw uitgevoerd; (2) `routes.yml` op `edge01` had CRLF, waardoor `sed` niets deed; omgezet naar LF en opnieuw uitgevoerd; (3) in het incidentconcept waren logtijden (UTC) als lokale tijd gelezen; gecorrigeerd.
+- **Geleerd:** een negatieve test is pas zinvol met een positieve controle; een bestaande Jellyfin-sessie blijft werken tijdens Authentik-uitval; een hash-vergelijking (`sha256`) bewijst dat repo en VM identiek zijn.
+- **Bewijs:** `docs/testing/acceptance-tests.md`, `docs/operations/incident-report.md`, `docs/access/`.
+- ⏳ Gelijktijdige belasting, `SEC-01` (beslissing over de Proxmox-firewall), de laatste controle met een verse `git clone`, indiening via Toledo.
