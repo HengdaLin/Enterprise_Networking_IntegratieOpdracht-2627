@@ -2,7 +2,7 @@
 
 **Laatst bijgewerkt:** 08-12-2026 
 **Status:** testmatrix opgesteld (28 verplichte tests uit de opdracht, §7). 
-26 tests zijn uitgevoerd (`MGT-01`, `VPN-01`, `VPN-02`, `VPN-03`, `VPN-04`, `DNS-01`, `PRX-01`, `PRX-02`, `PRX-03`, `WEB-01`, `WEB-02`, `JEL-01`, `JEL-02`, `IAM-01`, `IAM-02`, `IAM-03`, `IAM-04`, `IAM-05`, `IAM-06`, `MAP-01`, `MAP-02`, `MAP-03`, `MC-01`, `MC-02`, `SEC-02`: `PASS`;  `SEC-01` : `FAIL` ).
+26 tests zijn uitgevoerd (`MGT-01`, `VPN-01`, `VPN-02`, `VPN-03`, `VPN-04`, `DNS-01`, `PRX-01`, `PRX-02`, `PRX-03`, `WEB-01`, `WEB-02`, `JEL-01`, `JEL-02`, `IAM-01`, `IAM-02`, `IAM-03`, `IAM-04`, `IAM-05`, `IAM-06`, `MAP-01`, `MAP-02`, `MAP-03`, `MC-01`, `MC-02`, `SEC-02`, `SEC-01`: `PASS`;  `FAIL-01` : `FAIL` ).
 De overige 4 (`PVE-01`, `FAIL-01`) staan op `BLOCKED`: ze zijn nog niet uitgevoerd (zie de kolom *Blokkade*). Een status wordt pas `PASS` of `FAIL` met ingevulde uitvoering en bewijs.
 
 
@@ -50,7 +50,7 @@ De overige 4 (`PVE-01`, `FAIL-01`) staan op `BLOCKED`: ze zijn nog niet uitgevoe
 | `MC-01` | positief | toegelaten en gewhiteliste playtester kan de Minecraft-server joinen | F17, F18 | `PASS` | n.v.t. (zie §4) |
 | `MC-02` | negatief | niet-toegelaten externe gebruiker bereikt Minecraft niet via Tailscale en RCON is niet bereikbaar | F19, F20 | `PASS` | n.v.t. (zie §4) |
 
-Tellers: 28 tests, 25 `PASS`, 1 `FAIL`, 2 `BLOCKED`.
+Tellers: 28 tests, 26 `PASS`, 1 `FAIL`, 1 `BLOCKED`.
 
 
 
@@ -557,6 +557,42 @@ Bewijs: `docs/screenshots/Terminal_SEC-01_game01_PROXMOX_OPEN.png` en `docs/scre
 Bewijs: `docs/screenshots/Authentik_SEC-02_PP-MEDIAUSER_NO_ADMIN.png`. Ook al bewezen: Traefik-dashboard `404` (PRX-03), adminapp geweigerd zonder IT-groep en TOTP (IAM-01), playtester SSH `False` (VPN-04).
 
 **Afbakening.** Dit slaat op beheerinterfaces van het eigen ontwerp en op de Tailscale-route. Dat de Proxmox-host vanaf het labnetwerk zelf bereikbaar is, staat bij `SEC-01` (issue #1). De wegwerpsleutel is na de test verwijderd.
+
+### FAIL-01 – Veilig gedrag bij uitval van Authentik/outpost
+
+| Veld | Waarde |
+|---|---|
+| Datum / uitvoerder | 08-12-2026 / Hengda Lin |
+| Precondities | Authentik server, worker en PostgreSQL gezond; bestaande Jellyfin-sessie van `pp-mediauser` open in venster A |
+| Actie | `docker compose stop server worker` op `media01` (PostgreSQL blijft draaien); daarna `admin`, `map` en `join` opvragen, nieuwe Jellyfin-SSO-login proberen, bestaande sessie hergebruiken; herstel met `docker compose start server worker` |
+| Verwacht | `admin` en `map` geven geen inhoud (fail-closed); `join` blijft `200`; nieuwe Jellyfin-login mislukt; bestaande sessie gedraagt zich afzonderlijk beschreven |
+| Status | **`PASS`** |
+
+| Controle tijdens uitval | Resultaat |
+|---|---|
+| `http://admin.pixelpeak.test/` | geen respons binnen 8 s; met 60 s time-out: `500` na circa 30 s |
+| `http://map.pixelpeak.test/` | idem: `500` na circa 30 s |
+| `http://join.pixelpeak.test/` | `200` (statische pagina, onafhankelijk van Authentik) |
+| Nieuwe Jellyfin-SSO-login (nieuw privévenster) | `Error processing request.`, geen toegang |
+| Bestaande Jellyfin-sessie (venster A) | blijft werken; testbestand speelt af |
+
+| Controle na herstel | Resultaat |
+|---|---|
+| `admin` en `map` | `302` naar de Authentik-login |
+| `join` | `200` |
+| Authentik-dashboard (bestaande Authentik-sessie) | werkt weer, tegel Jellyfin zichtbaar |
+
+Bewijs: `docs/screenshots/Terminal_FAIL-01_UITVAL_HTTP500.png`, `docs/screenshots/Jellyfin_FAIL-01_SSO_ERROR.png`, `docs/screenshots/Jellyfin_FAIL-01_BESTAANDE_SESSIE_SPEELT_AF.png`, `docs/screenshots/Terminal_FAIL-01_HERSTEL_302.png`.
+
+**Interpretatie.** Traefik beslist via forward auth bij elke aanvraag of de gebruiker door mag. Zonder bereikbare outpost kan die beslissing niet genomen worden en geeft Traefik een foutcode in plaats van inhoud door: de route sluit veilig. Nieuwe Jellyfin-logins hangen af van de OIDC-flow met Authentik en mislukken dus ook. De publieke uitnodigingspagina is statisch en heeft Authentik niet nodig.
+
+**Afbakening.**
+
+- Een bestaande Jellyfin-sessie blijft geldig tijdens de uitval: Jellyfin controleert zijn eigen sessietoken en vraagt Authentik pas opnieuw bij een nieuwe login. Gevolg: een in Authentik gedeactiveerde gebruiker kan zijn lopende Jellyfin-sessie behouden tot die verloopt of in Jellyfin ingetrokken wordt (zie `enrollment-lifecycle.md`).
+- De foutrespons komt na circa 30 s (time-out van de forward-auth-aanroep). Dat is veilig maar traag; een kortere time-out is een mogelijke verbetering ⏳.
+- Het lokale break-glassaccount in Jellyfin is tijdens de uitval niet getest ⏳.
+- Gezondheidscontrole van de containers (`healthy`) na herstel: de eerste `docker compose ps` toonde nog `health: starting`; de HTTP-controle (`302`) bevestigt dat de routes weer werken.
+
 
 
 
