@@ -2,7 +2,7 @@
 
 **Project:** PixelPeak Studios, Enterprise Networking (hoofdstuk 11), groep 9
 **Uitvoerder:** Hengda Lin (individuele uitvoering met toestemming van de docent)
-**Laatst bijgewerkt:** 06-12-2026
+**Laatst bijgewerkt:** 08-12-2026
 
 **Doel:** drie Debian 13-VM's (`edge01`, `media01`, `game01`) opbouwen op de Proxmox-host (`10.20.27.9`), met vaste IP-adressen binnen het groepsblok `10.20.27.180`–`10.20.27.189`, labmasker `/16`, SSH-sleutelbeheer en Docker Engine met Compose v2.
 
@@ -23,7 +23,12 @@
 | Proxmox-host: masker, thin provisioning, `zpool list`, ISO losgekoppeld | ✅ klaar (04/05-12-2026); ballooning in de GUI bevestigen ⏳ | `docs/architecture/resource-budget.md` |
 | SSH: wachtwoordlogin uit, negatieve test uitgevoerd | ✅ klaar (06-12-2026) | §10 |
 | Hostfirewall nftables (`INPUT`) actief op alle VM's | ✅ klaar (06-12-2026); regels blijven na herstart op alle drie (§15.5) | §13 |
-| Tailscale-baseline: tags, minimale policy, SSH via `tailscale0` | ✅ klaar (06-12-2026); Split DNS en dienstregels ⏳ | §15 |
+| Tailscale-baseline: tags, minimale policy, SSH via `tailscale0` | ✅ klaar (06-12-2026) | §15 |
+| Minecraft op `game01`, `group:minecraft`, Split DNS | ✅ klaar (`VPN-02`, `VPN-03`, `MC-01`, `MC-02`, `DNS-01`) | §16, §17 |
+| Jellyfin, Traefik en poortbeperking | ✅ klaar (`PRX-01` t/m `PRX-03`) | §18, §19 |
+| Authentik, forward auth, uitnodigingspagina, adminapp, wereldkaart, lifecycle | ✅ klaar (`IAM-01` t/m `IAM-06`, `WEB-01`, `WEB-02`, `MAP-01` t/m `MAP-03`, `JEL-01`, `JEL-02`) | §18.5, §20, §21 |
+| Uitval van Authentik, resourcemeting en herstart van de drie VM's | ✅ `FAIL-01` en `PVE-01` `PASS` (08-12-2026) | `docs/testing/acceptance-tests.md` |
+| Proxmox-host vanaf het lab bereikbaar (poorten 22 en 8006) | ❌ `SEC-01` `FAIL`, issue #1, nog geen besluit over de Proxmox-firewall | R06, F21b |
 
 
 ## 2. Specificaties
@@ -319,15 +324,15 @@ Let op: nooit `flush ruleset` gebruiken; dat wist de tabellen van Docker.
 
 **Resultaat (06-12-2026):** SSH met sleutel vanaf `10.21.2.100` slaagt op alle drie; TCP 22 vanaf een andere VM is geweigerd terwijl ping slaagt (positieve controle); de geweigerde `SYN` staat in het kernellog. Na een volledige herstart van `edge01` blijven de regels, `docker` en `ssh` actief en bestaan de Docker-tabellen en `DOCKER-USER` nog.
 
-**Nog niet gedaan (⏳):** IPv6-SSH testen; weigerlogs op `media01` en `game01` bekijken; regels voor Traefik (80), DNS (53), de backendpoorten en Tailscale-verkeer tussen de VM's; `DOCKER-USER`-regels. De herstarttest van `media01` en `game01` staat in §15.5.
+**Later aangevuld:** de `forward`-regels voor de backendpoorten 8096, 9000, 8080, 8081 en 8082 (alleen vanaf `edge01`) staan in §18–§21 en zijn bewezen met `PRX-02`, `PRX-03`, `WEB-02` en `MAP-03`. De herstartproef van de drie VM's is uitgevoerd onder `PVE-01` (08-12-2026, `PASS`). **Nog niet gedaan (⏳):** IPv6-SSH testen; weigerlogs op `media01` en `game01` bekijken.
 
 
 ## 14. Volgende stappen
 
 1. Proxmox: ballooning in de GUI bevestigen en de repositories regelen (enterprise-repository uit, no-subscription aan) ⏳.
 2. Snapshots `baseline-docker` (genomen op 06-12-2026) na afloop van de tests opruimen; maximaal één snapshot per VM ⏳.
-3. Tags `week-02` en `week-03` in Git zetten wanneer ze kloppen met de oplevermomenten ⏳.
-4. Firewall uitbreiden bij elke nieuwe dienst (Traefik 80, DNS 53, backendpoorten via `DOCKER-USER`), daarna de negatieve tests `SEC-01`, `SEC-02`, `PRX-02` en `PRX-03` ⏳.
+3. Geen wekelijkse tags bijgehouden; één release `v1.0-indiening` vlak voor de indiening ⏳ (zie `docs/process/procesdossier.md` §1).
+4. Uitgevoerd: firewall per dienst uitgebreid (§18–§21) en de negatieve tests `SEC-02`, `PRX-02`, `PRX-03` (`PASS`) en `SEC-01` (`FAIL`, issue #1) uitgevoerd. Open: een besluit over de Proxmox-firewall ⏳.
 
 ## 15. Tailscale-baseline (mijlpaal 5)
 
@@ -584,7 +589,7 @@ De loginknop staat in Dashboard → Branding → *Login disclaimer*: `<form acti
 - Entrypoint `web` (poort 80) gepubliceerd op het labadres (`10.20.27.181`) en het Tailscale-adres (`100.99.30.35`) van `edge01`, niet op `0.0.0.0`.
 - `aliasHeadersStrategy=delete`: headers die een andere headernaam nabootsen (bv. `X_Auth_User`) worden verwijderd, als voorbereiding op de header-spoofingtests (`IAM-02`).
 - Container: `read_only`, `cap_drop: ALL` met enkel `NET_BIND_SERVICE`, `no-new-privileges`, `cpus: "0.5"`, `mem_limit: 128m`.
-- Routes: `jellyfin`, `auth`, `admin`, `join` en `map` (`edge01/traefik/dynamic/routes.yml`). `jellyfin` en `auth` hebben bewust geen forward auth: Jellyfin meldt aan via OIDC (§18.5), Authentik is zelf de loginpagina. `admin` en `map` gebruiken de middleware `authentik-fwd`.
+- Routes: `jellyfin`, `auth`, `admin`, `join` en `map` (`edge01/traefik/dynamic/routes.yml`). Op `join`, `admin` en `map` zit de middleware `secure-headers` (08-12-2026, zie `docs/access/reverse-proxy.md` §5.1). `jellyfin` en `auth` hebben bewust geen forward auth: Jellyfin meldt aan via OIDC (§18.5), Authentik is zelf de loginpagina. `admin` en `map` gebruiken de middleware `authentik-fwd`.
 - Tailscale-policy: grant `autogroup:member` naar `tag:edge` voor TCP/UDP 53 en TCP 80.
 - Poort 80 hoeft niet in `INPUT`: een gepubliceerde Docker-poort loopt via DNAT en `FORWARD`.
 
@@ -599,12 +604,12 @@ De loginknop staat in Dashboard → Branding → *Login disclaimer*: `<form acti
 | 5 | werkstation (Tailscale): `Test-NetConnection 100.99.30.35 -Port 80` | `True`, interface `Tailscale` |
 | 6 | `Invoke-WebRequest http://jellyfin.pixelpeak.test/health` | eerst "Unable to connect" (grant voor TCP 80 ontbrak), na het toevoegen `200 Healthy` |
 
-### 19.3 Nog te bewijzen (⏳)
+### 19.3 Stand en open punten
 
-- ✅ Jellyfin wordt via Traefik bereikt en toegang gaat via OIDC (`JEL-01`, `JEL-02`); alle routes samen onder `PRX-01` en het Tailscale-pad onder `VPN-01` ⏳.
-- ⏳ Routes voor `auth`, `admin`, `join` en `map`; daarna `PRX-01` en `PRX-03`.
-- ⏳ Rebootproef van `edge01`: starten DNS en Traefik, en binden ze het Tailscale-adres na een herstart?
-- ⏳ Besluit over TLS (voorlopig HTTP; zie decision notes).
+- ✅ Alle routes bestaan en landen op de bedoelde backend (`PRX-01`), backendpoorten en dashboard zijn niet breed bereikbaar (`PRX-03`), het Tailscale-pad is bewezen (`VPN-01`).
+- ✅ Rebootproef van `edge01`: na een herstart draaien DNS en Traefik weer en zijn de routes bereikbaar (`PVE-01`, 08-12-2026).
+- ✅ Besluit over TLS: voorlopig HTTP in het lab (`docs/architecture/decisions/0007-http-zonder-tls-in-het-lab.md`).
+- ⏳ WebSockets en de instelling van Traefik als gekende proxy in Jellyfin zijn niet apart getest; `maxResponseBodySize` voor forward auth ook niet (`docs/access/reverse-proxy.md`).
 
 ## 20. Authentik op media01 (mijlpaal 9, deel 1)
 
@@ -624,13 +629,13 @@ De loginknop staat in Dashboard → Branding → *Login disclaimer*: `<form acti
 - `curl.exe http://auth.pixelpeak.test/-/health/live/` via Traefik geeft `200`.
 - Inloggen als `akadmin` werkt, het dashboard toont Status OK en 1 van 1 outpost healthy.
 
-**Bewezen daarna (07-12-2026):** groepen en testidentiteiten, enrollment met uitnodiging (`IAM-03`, `IAM-04`), TOTP voor IT-beheer (`IAM-01`), forward auth (`IAM-02`, `MAP-01` t/m `MAP-03`) en OIDC voor Jellyfin (§18.5). **⏳ Nog niet getest:** goedkeuring en offboarding (`IAM-06`), uitval van Authentik (`FAIL-01`) en rebootproef van `media01`.
+**Bewezen daarna (07-12-2026):** groepen en testidentiteiten, enrollment met uitnodiging (`IAM-03`, `IAM-04`), TOTP voor IT-beheer (`IAM-01`), forward auth (`IAM-02`, `MAP-01` t/m `MAP-03`) en OIDC voor Jellyfin (§18.5). Daarna ook bewezen: goedkeuring en offboarding (`IAM-06`, 07-12-2026), uitval van Authentik (`FAIL-01`, 08-12-2026) en de herstartproef van `media01` (`PVE-01`, 08-12-2026). ⏳ Back-up van de Authentik-database niet ingericht.
 
 ## 21. Uitnodigingspagina en adminapp op media01 (mijlpaal 9, deel 2)
 
 **Uitnodigingspagina** (`~/join-page`, bron `media01/join-page/`): `nginxinc/nginx-unprivileged` (pin op digest), statische `index.html`, alleen-lezen bestandssysteem, poort `10.20.27.182:8081`. Route `join.pixelpeak.test` in Traefik, zonder login.
 
-**Adminapp** (`~/adminapp`, bron `media01/adminapp/`): kleine Python-app die de ontvangen identiteitsheaders toont, `python:3.13-alpine` (pin op digest), poort `10.20.27.182:8080`. De Traefik-route en de koppeling met Authentik (groep `pp-it-admins`, TOTP) volgen (⏳).
+**Adminapp** (`~/adminapp`, bron `media01/adminapp/`): kleine Python-app die de ontvangen identiteitsheaders toont, `python:3.13-alpine` (pin op digest), poort `10.20.27.182:8080`. De route `admin.pixelpeak.test` met forward auth, groep `pp-it-admins` en TOTP is bewezen met `IAM-01` en `IAM-02` (07-12-2026).
 
 **Firewall:** de `forward`-keten in `media01/firewall/nftables.conf` beperkt 8080 en 8081 tot `10.20.27.181` (`edge01`), net als 8096 en 9000. Activering met rollback-timer (5 minuten) op `media01`, daarna de timer gestopt; `nftables` staat op `enabled`.
 
