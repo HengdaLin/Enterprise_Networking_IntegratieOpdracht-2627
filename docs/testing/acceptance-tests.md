@@ -459,6 +459,8 @@ Opmerking: getest via de labroute; het Tailscale-pad komt aan bod in `VPN-01` ‚è
 | Bewijs (beknopt, geredigeerd) | `docs/screenshots/Authentik_pp-mediauser_MAP_DENIED.png` (adresbalk afgesneden) |
 | Issue bij afwijking | n.v.t. |
 
+**Aanvulling (08-12-2026, ¬±02:13 tot 02:15, Hengda Lin): lidmaatschap van `pp-playtesters` alleen volstaat niet.** Bij controle in Authentik bleek `pp-playtester` naast `pp-playtesters` ook in `pp-map-viewers` te zitten, waardoor die gebruiker de kaart wel mocht zien en dus niets bewees over `pp-playtesters`. Het lidmaatschap van `pp-map-viewers` is verwijderd; `pp-playtester` zat daarna enkel in `pp-playtesters`. Daarna is `http://map.pixelpeak.test` geopend en aangemeld als `pp-playtester`: Authentik toont "Permission denied" ("Request has been denied."). Positieve controle: `pp-mapviewer` (lid van `pp-map-viewers`) ziet de kaart (zie hierboven). Bewijs: `docs/screenshots/Authentik_MAP-02_pp-playtester_GROUPS.png` en `docs/screenshots/Authentik_MAP-02_pp-playtester_DENIED.png` (adresbalk afgesneden). Het lidmaatschap van `pp-map-viewers` is niet teruggezet: `pp-playtester` is voortaan een zuivere playtester.
+
 #### MAP-03
 
 | Veld | Waarde |

@@ -23,7 +23,7 @@ Een Authentik-account is geen tailnetaccount (ontwerpkeuze, zie `IAM-05`): de ko
 | Groep | Bedoeld voor | Gebonden aan | Bewijs |
 | --- | --- | --- | --- |
 | `pp-pending-players` | nieuw ingeschreven kandidaten, nog geen rechten | geen enkele applicatie | `IAM-03`, `IAM-05` |
-| `pp-playtesters` | goedgekeurde Minecraft-playtesters | geen enkele applicatie (⏳ bevestigen in Authentik bij Applications); de groep is een label voor de beheerder, Minecraft-toegang loopt via Tailscale-groep en whitelist | `IAM-06`; geen Jellyfin-toegang zonder `pp-media-users` (`JEL-02`); kaart: ⏳ zie §5 |
+| `pp-playtesters` | goedgekeurde Minecraft-playtesters | geen enkele applicatie (⏳ bevestigen in Authentik bij Applications); de groep is een label voor de beheerder, Minecraft-toegang loopt via Tailscale-groep en whitelist | `IAM-06`; geen Jellyfin-toegang zonder `pp-media-users` (`JEL-02`), geen kaart zonder `pp-map-viewers` (`MAP-02`, aanvulling 08-12-2026) |
 | `pp-media-users` | Jellyfin-gebruikers | applicatie `Jellyfin` (binding op de groep) | `JEL-01`, `JEL-02` |
 | `pp-map-viewers` | wereldkaart bekijken | applicatie `PixelPeak Map` (forward auth) | `MAP-01`, `MAP-02` |
 | `pp-it-admins` | beheerders | adminapp via forward auth, authorization flow met TOTP-stage | `IAM-01` |
@@ -35,7 +35,7 @@ Het veld *Group* op een Authentik-applicatie is alleen een label op het dashboar
 | Identiteit | Rol | Authentik-groepen | Gebruikt in |
 | --- | --- | --- | --- |
 | `pp-newplayer` | kandidaat, pending | enkel `pp-pending-players` | `IAM-03`, `IAM-05`, `IAM-06` |
-| `pp-playtester` | playtester | niet in `pp-media-users`, `pp-map-viewers`, `pp-it-admins` | `VPN-04`, `JEL-02`, `IAM-01` |
+| `pp-playtester` | playtester | enkel `pp-playtesters`. Tot 08-12-2026 02:13 zat de gebruiker ook in `pp-map-viewers`; dat lidmaatschap is voor de aanvullende test van `MAP-02` verwijderd en niet teruggezet | `VPN-04`, `JEL-02`, `IAM-01`, `MAP-02` |
 | `pp-mediauser` | media-gebruiker | `pp-media-users`; niet in `pp-map-viewers` en `pp-it-admins` | `VPN-01`, `JEL-01`, `MAP-02`, `SEC-02` |
 | `pp-mapviewer` | kaartbezoeker | `pp-map-viewers` | `MAP-01`, `IAM-01` |
 | `pp-itadmin` | IT-beheerder | `pp-it-admins`, TOTP-apparaat ingesteld | `IAM-01`, `IAM-02` |
@@ -58,7 +58,7 @@ Buiten Authentik:
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | geen login | ja (`WEB-01`) | login zichtbaar, geen inhoud (`VPN-01`) | 302 naar login (`PRX-01`, `IAM-02`) | 302 naar login (`IAM-02`) | n.v.t. | nee (`MC-02`) | nee |
 | `pp-newplayer` (pending) | ja | geweigerd (`IAM-05`) | ⏳ niet apart getest | ⏳ niet apart getest | dashboard zonder applicaties (`IAM-03`) | niet in whitelist (`IAM-05`) | nee |
-| `pp-playtester` | ja | geweigerd (`JEL-02`) | ⏳ zie §5 | geweigerd (`IAM-01`) | n.v.t. | ja op TCP-niveau, in `group:minecraft` (`VPN-02`) | nee, `22 False` (`VPN-04`) |
+| `pp-playtester` | ja | geweigerd (`JEL-02`) | geweigerd (`MAP-02`, aanvulling) | geweigerd (`IAM-01`) | n.v.t. | ja op TCP-niveau, in `group:minecraft` (`VPN-02`) | nee, `22 False` (`VPN-04`) |
 | `pp-mediauser` | ja | ja (`JEL-01`) | geweigerd (`MAP-02`) | geweigerd (`IAM-01`) | enkel tegel Jellyfin (`SEC-02`) | nee, buiten de groep (`VPN-03`) | nee |
 | `pp-mapviewer` | ja | ⏳ niet apart getest | ja (`MAP-01`) | ⏳ | enkel tegel `PixelPeak Map` (`MAP-01`) | nee | nee |
 | `pp-itadmin` | ja | ⏳ niet apart getest | ⏳ niet apart getest | ja, met TOTP (`IAM-01`) | ⏳ niet getest | n.v.t. | nee: Authentik-rol geeft geen SSH |
@@ -67,12 +67,13 @@ Buiten Authentik:
 
 Een cel met ⏳ betekent: niet gemeten, dus geen bewering. De ontwerpintentie is dat die cellen "geweigerd" zijn, omdat de bindings enkel op de groepen hierboven staan.
 
-## 5. Open punt: `pp-playtesters` op zichzelf geeft geen kaarttoegang
+## 5. Lidmaatschap van `pp-playtesters` geeft op zichzelf geen toegang
 
 De opdracht (§6.6) eist het bewijs dat lidmaatschap van `pp-playtesters` op zichzelf geen kaart- of Jellyfin-toegang geeft.
 
-- Jellyfin: bewezen met `pp-playtester` (`JEL-02`, "Permission denied").
-- Kaart: ⏳ nog niet gemeten met een gebruiker die in `pp-playtesters` zit. Voorstel: eerst in Authentik controleren dat `pp-playtester` effectief in `pp-playtesters` zit, daarna `http://map.pixelpeak.test` openen en "Permission denied" verwachten (test `MAP-02`, aanvulling).
+- Jellyfin: `pp-playtester` is geen lid van `pp-media-users`; Authentik weigert ("Permission denied", `JEL-02`).
+- Kaart: `pp-playtester` zat eerst ook in `pp-map-viewers`. Dat lidmaatschap is op 08-12-2026 om 02:13 verwijderd, waarna `pp-playtester` enkel in `pp-playtesters` zat. Bij `map.pixelpeak.test` toonde Authentik daarna "Permission denied" (`MAP-02`, aanvulling).
+- Conclusie: `pp-playtesters` geeft in Authentik op zichzelf geen toegang tot Jellyfin of de kaart. Toegang komt enkel uit `pp-media-users` en `pp-map-viewers`.
 
 ## 6. Sessies en intrekken
 
