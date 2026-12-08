@@ -29,6 +29,7 @@ Getest op 08-12-2026 (±14:55) vanaf het toestel `thechineseoverlord` (icloud-ac
 
 **Afbakening.** Het pad hangt van `edge01` af: valt `edge01` weg, dan blijven het labpad (NetBird) en de console van de docent over. De labkant van de host blijft ongewijzigd, dus `SEC-01` blijft `FAIL` (R06, F21b). Root-SSH met wachtwoord op de host blijft een open punt (R09).
 
+Bewijs: `docs/screenshots/Terminal_BEHEERPAD_edge01_hostname_via_Tailscale.png`, `docs/screenshots/Proxmox_BEHEERPAD_via_edge01_TUNNEL.png` en `docs/screenshots/Terminal_BEHEERPAD_tijdelijke_regel_toegevoegd_en_verwijderd.png` (hostsleutel en browserprofiel geredigeerd).
 
 ## 2. Loggingafspraken
 
