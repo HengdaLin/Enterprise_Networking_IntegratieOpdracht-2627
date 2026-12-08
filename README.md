@@ -65,3 +65,9 @@ De `FAIL` is `SEC-01` (issue #1): de Proxmox-host (SSH `22` en webinterface `800
 ## Veiligheid van de repository
 
 Geen wachtwoorden, Tailscale-keys, uitnodigingslinks, OIDC-secrets, TOTP-gegevens of ongeredigeerde publieke IP's in Git, screenshots of documentatie. Staat er toch iets in: stop, meld het, trek het secret in en documenteer het incident zonder het secret te herhalen.
+
+
+## Afwijkingen van de voorgestelde structuur
+
+- `media01/` heeft geen gezamenlijke `compose.yml`: elke dienst heeft een eigen map met een eigen Compose-bestand (`authentik/`, `jellyfin/`, `adminapp/`, `join-page/`).
+- `game01/compose.yml` is de Minecraft-dienst; de configuratie loopt via `.env` en er is geen aparte map `minecraft/`.

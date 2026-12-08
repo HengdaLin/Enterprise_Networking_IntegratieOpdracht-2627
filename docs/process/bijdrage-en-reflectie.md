@@ -5,7 +5,7 @@
 
 ## 1. Bijdrage
 
-Ik heb alle onderdelen zelf uitgevoerd. Hieronder staat per laag wat ik gebouwd heb en waar het bewijs staat.
+Ik heb alle onderdelen zelf uitgevoerd met behulp van ai. Hieronder staat per laag wat ik gebouwd heb en waar het bewijs staat.
 
 | Laag | Wat ik gebouwd en getest heb | Bewijs |
 |---|---|---|
@@ -16,7 +16,7 @@ Ik heb alle onderdelen zelf uitgevoerd. Hieronder staat per laag wat ik gebouwd 
 | Applicaties | Jellyfin met SSO-plugin, Minecraft met whitelist, uitnodigingspagina, adminapp en wereldkaartservice | `JEL-01`, `JEL-02`, `MC-01`, `MC-02`, `WEB-01`, `WEB-02`, `MAP-01` t.e.m. `MAP-03` |
 | Testen en documentatie | testmatrix met 28 tests en bewijs, risicoregister, incidentrapport, uitval- en herstarttest | `docs/testing/`, `docs/operations/incident-report.md`, `FAIL-01`, `SEC-01`, `SEC-02` |
 
-Geschatte tijdsbesteding: ⏳ in te vullen.
+Geschatte tijdsbesteding: ongeveer 24 h in totaal .
 
 ### Gebruikte hulpmiddelen
 

@@ -81,7 +81,7 @@ VPN, reverse proxy, identiteit, applicaties en tests staan verderop in dit logbo
 | Opdrachtbeschrijving hoofdstuk 11 | eisen, structuur, tests |
 | Debian-installatie en `interfaces(5)` | statische netwerkconfiguratie |
 | Docker-documentatie (apt-repository voor Debian) | installatie van Docker Engine en Compose |
-| AI-assistenten (Gemini, Claude) | hulp bij planning, commando's en documentatie. Uitvoer zelf gecontroleerd en foute aannames gecorrigeerd. ⏳ aanpassen aan wat de docent verwacht |
+| AI-assistenten (Gemini, Claude) | hulp bij planning, commando's en documentatie. Uitvoer zelf gecontroleerd en foute aannames gecorrigeerd. |
 
 ## Reflectie
 

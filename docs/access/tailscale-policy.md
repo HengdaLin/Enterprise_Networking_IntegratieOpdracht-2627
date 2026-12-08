@@ -41,4 +41,4 @@ De `tests` in het bestand lopen bij elke opslag en bewaken onder meer: de beheer
 - ✅ Grants voor gewone tailnetgebruikers naar `edge01` (DNS en Traefik): zie §2 (`DNS-01`, `VPN-01`).
 - ✅ Split DNS voor `pixelpeak.test` (`DNS-01`, runbook §17).
 - Rollen als media-user, playtester en map-viewer worden niet in Tailscale onderscheiden maar in Authentik (groepen en bindings, `docs/access/identity-access-matrix.md`). De Tailscale-testidentiteit is één tweede account (Member) dat in en uit `group:minecraft` wordt gezet.
-- ⏳ Laptop `100.68.211.65` toevoegen aan de hostfirewall-regel op `tailscale0` als ik daarmee wil demonstreren (nu staat daar het beheertoestel `100.124.14.97`).
+- ✅ Laptop `100.68.211.65` is sinds 08-12-2026 toegevoegd aan de hostfirewall-regel op `tailscale0` van `edge01` (zie `docs/operations/management-policy.md`). ⏳ Op `media01` en `game01` nog niet.

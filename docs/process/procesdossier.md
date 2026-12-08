@@ -260,11 +260,11 @@ Keuze voor de wereldkaart: een statische kaartservice met een generator in plaat
 | Debian-installatie en `interfaces(5)` | statische netwerkconfiguratie |
 | Docker-documentatie (apt-repository voor Debian) | installatie van Docker Engine en Compose |
 | README van de Jellyfin-SSO-plugin (K0lin-fork, 5.1.1) | opties, beperkingen (geen logout-callback, enkel webinterface en Quick Connect), gearchiveerd origineel project (R19) |
-| Tailscale-documentatie (policy, tags, Split DNS) ⏳ | policysyntax, grants en tests; **bevestigen welke pagina's ik echt gebruikt heb** |
-| Traefik-documentatie (file provider, forwardAuth, headers) ⏳ | idem |
-| Authentik-documentatie (proxy provider, outpost, enrollment, bindings) ⏳ | idem |
-| Jellyfin-documentatie ⏳ | idem |
-| AI-assistent (Claude) | hulp bij planning, commando's, concepten van documentatie. Uitvoer zelf gecontroleerd; foute voorstellen gecorrigeerd (zie §6). ⏳ aanpassen aan wat de VIVES-regels over AI-gebruik vragen |
+| Tailscale-documentatie (policy, tags, Split DNS) | policysyntax, grants en tests |
+| Traefik-documentatie (file provider, forwardAuth, headers) | idem |
+| Authentik-documentatie (proxy provider, outpost, enrollment, bindings) | idem |
+| Jellyfin-documentatie | idem |
+| AI-assistent (Claude) | hulp bij planning, commando's, concepten van documentatie. Uitvoer zelf gecontroleerd; foute voorstellen gecorrigeerd (zie §6). Alle keuzes kan ik zelf uitleggen en verdedigen. |
 
 ## 6. Gecorrigeerde AI-voorstellen
 

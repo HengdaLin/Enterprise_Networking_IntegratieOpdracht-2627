@@ -7,7 +7,7 @@
 | Onderdeel | Waarde | Status |
 | --- | --- | --- |
 | Proxmox | geneste Proxmox VE binnen het cluster van de docent; wij zijn root op deze node | ✅ (opgave student) |
-| Beheeradres | `10.20.27.9/24`, administratief aan groep 9 toegewezen door de docent | ✅ (opgave student); ⏳ vastleggen in `ip-plan.md` |
+| Beheeradres | `10.20.27.9/24`, administratief aan groep 9 toegewezen door de docent | ✅ (opgave student); ✅ vastleggen in `ip-plan.md` |
 | Bridge | `vmbr0` (`bridge-ports ens18`, `bridge-stp off`, `bridge-fd 0`) | ✅ `/etc/network/interfaces` |
 | Uplink-NIC | `ens18` (VirtIO, geen IP, zelfde MAC als `vmbr0`) | ✅ |
 | Extra bridges of VLAN's | geen; `ip -br link` toont enkel `vmbr0` en de VM-interfaces | ✅ |
@@ -56,6 +56,5 @@ Uitwerking: `docs/network/zones-access-matrix.md`.
 ## 4. Open punten
 
 - ⏳ Proxmox-firewall: wel of niet inschakelen. Regel op poort 8006 kan onszelf buitensluiten, dus eerst een noodpad vastleggen (console via de Proxmox van de docent).
-- ⏳ Toewijzing van `10.20.27.9` (buiten het groepsblok) vastleggen in `ip-plan.md`.
 - ⏳ SSH naar de host gebeurt nu met root en wachtwoord; later op sleutels zetten, met het noodpad klaar.
 

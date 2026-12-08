@@ -13,7 +13,7 @@ Alle VM's delen laag 2 (`vmbr0`, zie `proxmox/network-plan.md`). De zones zijn d
 | IT | IT-beheerders en hun werkstations | `pp-it-admins`, eigen werkstation en laptop (SSH-sleutels) | hoog, maar enkel waar technisch nodig |
 | Media services | `media01`: Jellyfin, Authentik (server en worker), PostgreSQL, adminapp, uitnodigingspagina | `10.20.27.182` | intern; webdiensten enkel via `edge01` |
 | Game | `game01`: Minecraft en wereldkaartbackend | `10.20.27.183` | intern; Minecraft ook rechtstreeks en via Tailscale |
-| Management | Proxmox-webinterface (`10.20.27.9:8006`), SSH (TCP 22) op de VM's, Traefik-dashboard, Authentik-beheer | enkel IT | strikt (doel; Proxmox-firewall nog niet beslist ⏳) |
+| Management | Proxmox-webinterface (`10.20.27.9:8006`), SSH (TCP 22) op de VM's, Traefik-dashboard, Authentik-beheer | enkel IT | strikt (doel; Proxmox-firewall bewust uit, zie R06 en proxmox/network-plan.md) |
 | Guest | niet-vertrouwde toestellen en kandidaat-playtesters zonder account | geen identiteit | geen |
 | DMZ/edge | `edge01`: Traefik, interne DNS, Tailscale-node | `10.20.27.181` | enige ingang voor webdiensten |
 

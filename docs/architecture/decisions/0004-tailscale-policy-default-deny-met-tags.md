@@ -15,7 +15,7 @@ De standaardpolicy van Tailscale laat alles toe tussen alle nodes. Voor PixelPea
 ## Gevolgen
 - Een fout in één laag geeft niet automatisch toegang.
 - Elke nieuwe dienst vraagt een grant én een nftables-regel.
-- Gratis plan: één gebruiker. Rollen als playtester en media-user kan ik pas echt testen met een tweede identiteit ⏳.
+- Gratis plan: één gebruiker. Voor de tests is een tweede gewoon tailnetaccount gebruikt (`IAM-06`); verdere rollen zijn beperkt getest.
 
 ## Alternatieven
 - Allow-all laten staan: eenvoudiger, maar geen least privilege.
