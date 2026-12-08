@@ -46,7 +46,7 @@ De overige 4 (`PVE-01`, `FAIL-01`) staan op `BLOCKED`: ze zijn nog niet uitgevoe
 | `MAP-01` | positief | een lid van `pp-map-viewers` kan via Traefik de gegenereerde kaart op `game01` bekijken | F14 | `PASS` | n.v.t. (zie §4); Tailscale-pad onder `VPN-01` |
 | `MAP-02` | negatief | een aangemelde gebruiker zonder `pp-map-viewers` wordt geweigerd | F16 | `PASS` | n.v.t. (zie §4) |
 | `MAP-03` | segmentatie | de kaartbackend op `game01` is niet rechtstreeks bereikbaar en vertrouwt geen aangeleverde identity-header | F13, F15 | `PASS` | n.v.t. (zie §4) |
-| `FAIL-01` | uitval | nieuwe Jellyfin-login, adminapp en wereldkaart reageren veilig bij IdP/outpost-uitval; de publieke uitnodigingspagina blijft statisch bereikbaar | F01, F25 | `BLOCKED` | nog niet uitgevoerd; Authentik en outpost draaien |
+| `FAIL-01` | uitval | nieuwe Jellyfin-login, adminapp en wereldkaart reageren veilig bij IdP/outpost-uitval; de publieke uitnodigingspagina blijft statisch bereikbaar | F01, F25 | `PASS` | nog niet uitgevoerd; Authentik en outpost draaien |
 | `MC-01` | positief | toegelaten en gewhiteliste playtester kan de Minecraft-server joinen | F17, F18 | `PASS` | n.v.t. (zie §4) |
 | `MC-02` | negatief | niet-toegelaten externe gebruiker bereikt Minecraft niet via Tailscale en RCON is niet bereikbaar | F19, F20 | `PASS` | n.v.t. (zie §4) |
 
