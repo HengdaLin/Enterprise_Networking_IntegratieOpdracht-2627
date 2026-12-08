@@ -1,7 +1,7 @@
 # Reverse proxy (Traefik op `edge01`)
 
 **Laatst bijgewerkt:** 08-12-2026
-**Status:** beschreven op basis van de draaiende configuratie (`edge01/compose.yml` en `edge01/traefik/dynamic/routes.yml`, gelezen op 08-12-2026) en de uitgevoerde acceptatietests. Wat niet bewezen is, staat als ⏳.
+**Status:** beschreven op basis van de draaiende configuratie (`edge01/compose.yml` en `edge01/traefik/dynamic/routes.yml`, gelezen en aangevuld met de headers-middleware op 08-12-2026) en de uitgevoerde acceptatietests. Wat niet bewezen is, staat als ⏳.
 
 Traefik is het enige normale toegangspunt voor de webdiensten. Authenticatie en autorisatie gebeuren niet in Traefik zelf, maar in Authentik: via forward auth voor de adminapp en de wereldkaart, en via OIDC voor Jellyfin. Verwante documenten: `docs/access/identity-access-matrix.md` (wie mag wat), `docs/network/zones-access-matrix.md` (poorten en zones) en `docs/access/tailscale-policy.md`.
 
@@ -17,6 +17,7 @@ Traefik is het enige normale toegangspunt voor de webdiensten. Authenticatie en 
 | Publicatie | poort 80 gepubliceerd op het labadres (`10.20.27.181`) en het Tailscale-adres (`100.99.30.35`) van `edge01`, via `EDGE_LAN_IP` en `EDGE_TS_IP` uit `.env`; niet op `0.0.0.0` |
 | Dashboard en API | uit: `--api.dashboard=false`, `--api.insecure=false` |
 | Header-aliassen | `--entrypoints.web.http.aliasHeadersStrategy=delete`: headers die een andere headernaam nabootsen (bv. `X_Auth_User`) worden verwijderd |
+| Security headers | middleware `secure-headers` (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, `Permissions-Policy` zonder camera, microfoon en locatie) op `join`, `admin` en `map`; zie §5.1 |
 | Containerbeperking | `read_only`, `cap_drop: ALL` met enkel `NET_BIND_SERVICE`, `no-new-privileges`, `cpus: "0.5"`, `mem_limit: 128m` |
 | Telemetrie | `checknewversion` en `sendanonymoususage` uit |
 
@@ -39,13 +40,13 @@ Beide entrypoints bieden dezelfde routes aan (`PRX-01` labpad, `WEB-01`, `VPN-01
 | --- | --- | --- | --- | --- | --- |
 | `jellyfin.pixelpeak.test` | `jellyfin` | geen | `10.20.27.182:8096` (`media01`) | geen forward auth; toegang tot de inhoud via Authentik OIDC (SSO-plugin) | `PRX-01`, `JEL-01`, `JEL-02`, `VPN-01` |
 | `auth.pixelpeak.test` | `authentik` | geen | `10.20.27.182:9000` (`media01`) | login- en enrollmentflows zijn publiek bereikbaar; beheer enkel voor `pp-it-admins` (⏳ beheerrol niet apart getest) | `PRX-01`, `IAM-03`, `IAM-04` |
-| `admin.pixelpeak.test` | `admin` | `authentik-fwd` | `10.20.27.182:8080` (`media01`) | forward auth, groep `pp-it-admins`, TOTP | `IAM-01`, `IAM-02` |
+| `admin.pixelpeak.test` | `admin` | `secure-headers`, `authentik-fwd` | `10.20.27.182:8080` (`media01`) | forward auth, groep `pp-it-admins`, TOTP | `IAM-01`, `IAM-02` |
 | `admin.pixelpeak.test` + `/outpost.goauthentik.io/` | `admin-outpost` (priority 100) | geen | `10.20.27.182:9000` | outpostpad van Authentik | `IAM-01` |
-| `join.pixelpeak.test` | `join` | geen | `10.20.27.182:8081` (`media01`) | zonder login (bewust) | `WEB-01`, `WEB-02` |
-| `map.pixelpeak.test` | `map` | `authentik-fwd` | `10.20.27.183:8082` (`game01`) | forward auth, groep `pp-map-viewers` | `MAP-01`, `MAP-02`, `MAP-03` |
+| `join.pixelpeak.test` | `join` | `secure-headers` | `10.20.27.182:8081` (`media01`) | zonder login (bewust) | `WEB-01`, `WEB-02` |
+| `map.pixelpeak.test` | `map` | `secure-headers`, `authentik-fwd` | `10.20.27.183:8082` (`game01`) | forward auth, groep `pp-map-viewers` | `MAP-01`, `MAP-02`, `MAP-03` |
 | `map.pixelpeak.test` + `/outpost.goauthentik.io/` | `map-outpost` (priority 100) | geen | `10.20.27.182:9000` | outpostpad van Authentik | `MAP-01` |
 
-Alle routers gebruiken enkel het entrypoint `web`. Een onbekende hostnaam geeft `404` (`PRX-01`, `nietbestaand.pixelpeak.test`).
+De middleware `secure-headers` staat bij `admin` en `map` vóór `authentik-fwd`, zodat ook de doorverwijzing naar de login (`302`) de headers meekrijgt. Alle routers gebruiken enkel het entrypoint `web`. Een onbekende hostnaam geeft `404` (`PRX-01`, `nietbestaand.pixelpeak.test`).
 
 In `routes.yml` staat ook een service `whoami`, waarnaar geen enkele router verwijst. De bijbehorende container `pp-whoami` (zonder gepubliceerde poort) is een overblijfsel van de eerste forward-authtests en wordt niet gebruikt ⏳ (opruimen mogelijk).
 
@@ -71,6 +72,13 @@ authResponseHeaders: X-authentik-username, X-authentik-groups, X-authentik-email
 - `aliasHeadersStrategy=delete` voorkomt dat een client een header laat doorgaan onder een andere schrijfwijze (`_` in plaats van `-`).
 - Er is geen Docker-provider: een container kan zich niet zelf als route aanmelden en Traefik heeft geen toegang tot de Docker-socket.
 - `providers.file.watch=true`: een wijziging in `routes.yml` wordt zonder herstart opgepikt.
+
+### 5.1 Security headers
+
+De headers worden centraal in Traefik gezet (`secure-headers`) op de routes waarvan de backend zelf geen headers meestuurt: de uitnodigingspagina, de adminapp en de wereldkaart. Gemeten op 08-12-2026 met `curl.exe -I` via het labpad (`PRX-01`, aanvulling): alle vier de headers aanwezig bij `join` (`200`), `admin` en `map` (`302`).
+
+- Jellyfin en Authentik zijn bewust niet aangepast, om de webclient en de loginflows niet te breken. Authentik stuurt zelf `X-Content-Type-Options`, `X-Frame-Options` en `Referrer-Policy` mee (zelfde meting). ⏳ Of de Traefik-headers ook op Jellyfin zouden werken, is niet getest.
+- Er is geen `Content-Security-Policy` ingesteld ⏳ en geen `Strict-Transport-Security`, omdat er geen TLS is (zie §8).
 
 ## 6. Backendisolatie
 
@@ -103,7 +111,8 @@ Uitzondering die ik bewust zo laat staan: `forwardAuth.address` wijst rechtstree
 | Punt | Status |
 | --- | --- |
 | Geen TLS: enkel HTTP op poort 80 (risico R03, R20). Aanvaard in het lab met `.test`-domeinen; in productie een interne CA | aanvaard in lab |
-| Security headers (bijvoorbeeld `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`) zijn **niet** centraal ingesteld: `routes.yml` bevat geen headers-middleware | ⏳ niet gebouwd; de opdracht vraagt ze "waar ze de applicatie niet breken" |
+| Security headers zijn centraal ingesteld op `join`, `admin` en `map` (§5.1); niet op Jellyfin en Authentik; geen `Content-Security-Policy` | gedeeltelijk, CSP ⏳ |
+| Traefik waarschuwt bij het laden dat `maxResponseBodySize` bij de forward-authmiddleware niet is ingesteld (mogelijk geheugenmisbruik door een onbegrensd antwoord) | ⏳ een limiet instellen is een mogelijke verbetering |
 | Traefik staat in Jellyfin als gekende proxy ingesteld (de opdracht vraagt dit) | ⏳ niet vastgelegd in de tests |
 | WebSockets en forwarded headers voor Jellyfin | ⏳ niet apart getest; afspelen via Traefik werkt (`JEL-01`, `VPN-01`) |
 | `PRX-01` bewijst de routes via het labpad; het Tailscale-pad is bewezen voor `join` en `jellyfin`, niet voor alle hosts | ⏳ |

@@ -221,6 +221,7 @@ Afbakening: dit bewijst naamresolutie, niet de bereikbaarheid van Jellyfin of de
 
 Afbakening: de statuscodes van `admin` en `map` onderscheiden die twee routes niet van elkaar; dat doen de ingelogde bewijzen in `IAM-01` en `MAP-01`. Getest via het labpad; het Tailscale-pad is voor `join` (`WEB-01`) en `jellyfin` (`VPN-01`) bewezen, niet opnieuw voor alle hosts. De drie VM's bereiken Traefik op poort 80 van `edge01` via het labadres.
 
+**Aanvulling (08-12-2026, ±02:25, Hengda Lin): security headers.** Na het toevoegen van de middleware `secure-headers` aan de routers `join`, `admin` en `map` is met `curl.exe -I --resolve …:80:10.20.27.181` per host gecontroleerd: `join` `200`, `admin` `302` en `map` `302` (statuscodes ongewijzigd) en alle drie tonen `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin` en `Permissions-Policy: camera=(), microphone=(), geolocation=()`. `jellyfin` (`302`) toont geen van die headers van Traefik; `auth` (`302`) toont enkel `Referrer-Policy`, `X-Content-Type-Options` en `X-Frame-Options`, die Authentik zelf meestuurt (zonder `Permissions-Policy`). Geen `Content-Security-Policy` ⏳. Bewijs: uitvoer van de header-test (niet als afbeelding bewaard).
 
 #### PRX-02
 
