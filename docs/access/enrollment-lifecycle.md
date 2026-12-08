@@ -34,10 +34,10 @@ uitgenodigd -> pending -> goedgekeurde groep(en) -> gedeactiveerd
 
 | Overgang | Wie voert ze uit | Verwacht audit-event | Toegang vóór | Toegang na |
 |---|---|---|---|---|
-| uitgenodigd → pending | kandidaat, met geldige uitnodiging | ⏳ nog niet nagekeken in Authentik **Events** | geen account | account in `pp-pending-players`, nergens toegang (`IAM-03`, `IAM-05`) |
-| pending → goedgekeurd | IT-beheerder | ⏳ idem | `pp-pending-players`: geen Jellyfin, kaart, beheer; geen Minecraft | gekozen groep(en), bv. `pp-playtesters` (`IAM-06`) |
-| goedgekeurd → terug naar pending (offboarding, groepsdeel) | IT-beheerder | ⏳ idem | goedgekeurde groep(en) | `pp-pending-players` (`IAM-06`) |
-| pending of goedgekeurd → gedeactiveerd | IT-beheerder | ⏳ idem | account actief | account uitgeschakeld ⏳ **niet getest** |
+| uitgenodigd → pending | kandidaat, met geldige uitnodiging | ✅ `invitation_used` → `model_deleted` (uitnodiging, enkelvoudig gebruik) → `model_created` (user) → `model_updated` (user, 2×) → `user_write` → `login`; gezien op 07-12-2026 tussen 17:11 en 17:12 UTC voor `pp-newplayer` (Authentik **Events → Logs**) | geen account | account in `pp-pending-players`, nergens toegang (`IAM-03`, `IAM-05`) |
+| pending → goedgekeurd | IT-beheerder | ✅ `model_updated` op groep `pp-playtesters` en op groep `pp-pending-players`; gezien op 07-12-2026 om 21:36 UTC (22:36 Brussel) | `pp-pending-players`: geen Jellyfin, kaart, beheer; geen Minecraft | gekozen groep(en), bv. `pp-playtesters` (`IAM-06`) |
+| goedgekeurd → terug naar pending (offboarding, groepsdeel) | IT-beheerder | ✅ `model_updated` op groep `pp-pending-players` en op groep `pp-playtesters`; gezien op 07-12-2026 om 21:49 UTC (22:49 Brussel) | goedgekeurde groep(en) | `pp-pending-players` (`IAM-06`) |
+| pending of goedgekeurd → gedeactiveerd | IT-beheerder | ⏳ niet getest | account actief | account uitgeschakeld ⏳ **niet getest** |
 
 ## 4. Goedkeuren: wat de beheerder zelf moet doen
 
@@ -65,9 +65,9 @@ De whitelistingreep is extra nodig omdat de image `MC_WHITELIST` alleen **samenv
 
 - Het effect op de verbinding (bereikt het account `game01:25565` wel of niet) is niet in `IAM-06` gemeten; dat hoort bij `MC-01`.
 - Na een goedkeuring in de whitelist werd het extra item pas zichtbaar na een bijkomende herstart. De oorzaak van die vertraging is niet vastgesteld.
-- ⏳ Gedeactiveerde accounts, het beëindigen van bestaande sessies (Authentik en Jellyfin) en de audit-eventnamen zijn niet getest.
-- ⏳ Automatisering van de drie handelingen (bijvoorbeeld een beheerscript voor de whitelist of `CREATE_CONSOLE_IN_PIPE`) is niet gebouwd.
-- De lokale Jellyfin-beheerder `hengda` is break-glass en valt buiten deze keten (risico R21).
+- ⏳ Gedeactiveerde accounts en het beëindigen van bestaande sessies (Authentik en Jellyfin) zijn niet getest.
+- De audit-eventnamen zijn gezien in Authentik **Events → Logs** (07-12-2026): `invitation_used`, `model_deleted` (verbruikte uitnodiging), `model_created`, `user_write`, `login` en `model_updated` op de groepen. Een `model_updated` toont de groep maar niet welke gebruiker erin is gezet; die koppeling volgt uit de testopzet van `IAM-06` en de tijden.
+- Er zijn 5 `system_exception`-events (`'NoneType' object has no attribute 'email'`, 06-12-2026 tussen 22:53 en 23:00 UTC), allemaal vóór het eerste `password_set` van `akadmin`, tijdens de eerste setup. Sindsdien kwamen er geen meer bij. De precieze oorzaak is niet onderzocht (⏳).
 
 
 
