@@ -16,6 +16,7 @@
 | Noodpad | Proxmox-console van de VM en snapshot `baseline-docker` | ✅ snapshots bestaan (06-12-2026) |
 | Proxmox-host | beheer als root op `10.20.27.9`; firewall staat uit; bewust ongewijzigd: geen Tailscale of andere applicatie op de host (mondeling advies van de docent, 08-12-2026) | ✅ beslissing; restrisico in R06 en F21b; beheerpad via `edge01` getest op 08-12-2026 (zie hieronder) |
 | Beheer via Tailscale | enkel `autogroup:admin`, TCP 22, en op `edge01` enkel vanaf de beheertoestellen op `tailscale0`: de vaste pc (`100.124.14.97`) en sinds 08-12-2026 de schoollaptop (`100.68.211.65`, zelfde ownerrekening); ⏳ op `media01` en `game01` nog alleen de pc | getest op 06-12-2026 (runbook §15.4, meting 9 t/m 11); negatieve test met een tweede sleutel: `VPN-04` (`PASS`) |
+| Toegang docent | de publieke SSH-sleutel van de docent staat sinds 08-12-2026 in `authorized_keys` van `hengda` op `edge01`, `media01` en `game01` (geen sleutel op de Proxmox-host); de docent kan ook via de Proxmox-console werken | ✅ sleutel toegevoegd en rechten gecontroleerd (`drwx------`, `-rw-------`); ⏳ bereikbaarheid niet getest: de hostfirewall laat SSH enkel toe vanaf vaste adressen |
 | Secrets | geen secrets, tokens, uitnodigingslinks of volledige sleutelvingerafdrukken in Git of documentatie | ✅ afspraak, gecontroleerd per commit (⏳ vaste controle) |
 
 ### Beheerpad naar de Proxmox-host (08-12-2026)
